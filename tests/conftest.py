@@ -25,6 +25,7 @@ from atlas.database import Base
 # DATABASE TEST FIXTURES
 # =============================================================================
 
+
 @pytest.fixture(scope="function")
 def db_session(tmp_path):
     """

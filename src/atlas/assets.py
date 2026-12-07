@@ -44,7 +44,6 @@ class AssetInventory:
         """
         self.assets: dict[str, Asset] = {}
 
-
     def add_asset(self, asset: Asset) -> None:
         """
         Add a unique organizational asset to the ATLAS inventory.
@@ -54,12 +53,9 @@ class AssetInventory:
         already exists to prevent accidental overwriting.
         """
         if asset.hostname in self.assets:
-            raise ValueError(
-                f"Asset with hostname '{asset.hostname}' already exists"
-            )
-        
-        self.assets[asset.hostname] = asset
+            raise ValueError(f"Asset with hostname '{asset.hostname}' already exists")
 
+        self.assets[asset.hostname] = asset
 
     def get_asset(self, hostname: str) -> Asset:
         """
@@ -71,7 +67,6 @@ class AssetInventory:
         """
         return self.assets[hostname]
 
-
     def remove_asset(self, hostname: str) -> None:
         """
         Remove an organizational asset from the ATLAS inventory.
@@ -81,7 +76,6 @@ class AssetInventory:
         """
         del self.assets[hostname]
 
-
     def count_assets(self) -> int:
         """
         Return the total number of assets in the ATLAS inventory.
@@ -90,7 +84,6 @@ class AssetInventory:
         in the inventory dictionary and return the total.
         """
         return len(self.assets)
-
 
     def has_asset(self, hostname: str) -> bool:
         """

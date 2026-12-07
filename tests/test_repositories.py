@@ -28,6 +28,7 @@ from atlas.repositories import AssetRepository, VulnerabilityRepository
 # ASSET REPOSITORY RETRIEVAL TESTS
 # =============================================================================
 
+
 def test_repository_get_existing_asset(db_session):
     """
     Verify that AssetRepository retrieves an existing asset by hostname.
@@ -63,6 +64,7 @@ def test_repository_get_nonexistent_asset(db_session):
 # ASSET REPOSITORY CREATION TESTS
 # =============================================================================
 
+
 def test_repository_add_asset(db_session):
     """
     Verify that AssetRepository.add_asset persists a new asset record.
@@ -79,10 +81,7 @@ def test_repository_add_asset(db_session):
     test_engine = db_session.get_bind()
 
     with Session(test_engine) as new_session:
-        retrieved_asset = new_session.get(
-            AssetRecord,
-            "NEW-REPO-SERVER-01"
-        )
+        retrieved_asset = new_session.get(AssetRecord, "NEW-REPO-SERVER-01")
 
         assert retrieved_asset is not None
         assert retrieved_asset.hostname == "NEW-REPO-SERVER-01"
@@ -164,6 +163,7 @@ def test_add_duplicate_asset_preserves_session_usability(
 # ASSET REPOSITORY UPDATE TESTS
 # =============================================================================
 
+
 def test_repository_update_asset_criticality(db_session):
     """
     Verify that updating an asset's criticality persists through the repository.
@@ -184,9 +184,7 @@ def test_repository_update_asset_criticality(db_session):
     test_engine = db_session.get_bind()
 
     with Session(test_engine) as new_session:
-        retrieved_asset = new_session.get(
-            AssetRecord, "UPDATE-REPO-01"
-        )
+        retrieved_asset = new_session.get(AssetRecord, "UPDATE-REPO-01")
 
         assert retrieved_asset is not None
         assert retrieved_asset.hostname == "UPDATE-REPO-01"
@@ -200,19 +198,18 @@ def test_repository_update_nonexistent_asset(db_session):
     """
     repository = AssetRepository(session=db_session)
     attempted_update_asset = repository.update_asset_criticality(
-        hostname="UNKNOWN-UPDATE-SERVER",
-        criticality="critical"
+        hostname="UNKNOWN-UPDATE-SERVER", criticality="critical"
     )
-    asset_count = db_session.scalar(
-        select(func.count()).select_from(AssetRecord)
-    )
+    asset_count = db_session.scalar(select(func.count()).select_from(AssetRecord))
 
     assert attempted_update_asset is None
     assert asset_count == 0
 
+
 # =============================================================================
 # ASSET REPOSITORY DELETION TESTS
 # =============================================================================
+
 
 def test_repository_delete_existing_asset(db_session):
     """
@@ -243,9 +240,7 @@ def test_repository_delete_nonexistent_asset(db_session):
     deleted = repository.delete_asset("UNKNOWN-DELETE-SERVER")
     assert deleted is False
 
-    asset_count = db_session.scalar(
-        select(func.count()).select_from(AssetRecord)
-    )
+    asset_count = db_session.scalar(select(func.count()).select_from(AssetRecord))
     assert asset_count == 0
 
 
@@ -373,21 +368,22 @@ def test_delete_asset_preserves_shared_vulnerability(
     assert asset_repository.get_asset("DB-01") is not None
 
     # Verify that the shared vulnerability record still exists.
-    assert vulnerability_repository.get_vulnerability(
-        cve_id="CVE-2026-12345",
-    ) is not None
-
-    # Verify that the surviving asset retains its vulnerability.
-    remaining_vulnerabilities = asset_repository.get_asset_vulnerabilities(
-        "DB-01"
+    assert (
+        vulnerability_repository.get_vulnerability(
+            cve_id="CVE-2026-12345",
+        )
+        is not None
     )
 
+    # Verify that the surviving asset retains its vulnerability.
+    remaining_vulnerabilities = asset_repository.get_asset_vulnerabilities("DB-01")
+
     remaining_cve_ids = [
-        vulnerability.cve_id
-        for vulnerability in remaining_vulnerabilities
+        vulnerability.cve_id for vulnerability in remaining_vulnerabilities
     ]
 
     assert "CVE-2026-12345" in remaining_cve_ids
+
 
 # Verify that deleting a vulnerability preserves its associated asset.
 def test_delete_vulnerability_preserves_associated_asset(
@@ -416,22 +412,37 @@ def test_delete_vulnerability_preserves_associated_asset(
     asset_repository = AssetRepository(session=db_session)
     vulnerability_repository = VulnerabilityRepository(session=db_session)
 
-    assert asset_repository.assign_vulnerability(
-        hostname="WEB-01",
-        cve_id="CVE-2026-12345",
-    ) is True
-    assert vulnerability_repository.delete_vulnerability(
-        cve_id="CVE-2026-12345",
-    ) is True
-    assert vulnerability_repository.get_vulnerability(
-        cve_id="CVE-2026-12345",
-    ) is None
-    assert asset_repository.get_asset(
-        hostname="WEB-01",
-    ) is not None
-    assert asset_repository.get_asset_vulnerabilities(
-        hostname="WEB-01",
-    ) == []
+    assert (
+        asset_repository.assign_vulnerability(
+            hostname="WEB-01",
+            cve_id="CVE-2026-12345",
+        )
+        is True
+    )
+    assert (
+        vulnerability_repository.delete_vulnerability(
+            cve_id="CVE-2026-12345",
+        )
+        is True
+    )
+    assert (
+        vulnerability_repository.get_vulnerability(
+            cve_id="CVE-2026-12345",
+        )
+        is None
+    )
+    assert (
+        asset_repository.get_asset(
+            hostname="WEB-01",
+        )
+        is not None
+    )
+    assert (
+        asset_repository.get_asset_vulnerabilities(
+            hostname="WEB-01",
+        )
+        == []
+    )
 
 
 # Verify that deleting a shared vulnerability preserves all associated assets.
@@ -465,28 +476,46 @@ def test_delete_shared_vulnerability_preserves_assets(
     asset_repository = AssetRepository(session=db_session)
     vulnerability_repository = VulnerabilityRepository(session=db_session)
 
-    assert asset_repository.assign_vulnerability(
-        hostname="WEB-01",
-        cve_id="CVE-2026-12345",
-    ) is True
-    assert asset_repository.assign_vulnerability(
-        hostname="DB-01",
-        cve_id="CVE-2026-12345",
-    ) is True
+    assert (
+        asset_repository.assign_vulnerability(
+            hostname="WEB-01",
+            cve_id="CVE-2026-12345",
+        )
+        is True
+    )
+    assert (
+        asset_repository.assign_vulnerability(
+            hostname="DB-01",
+            cve_id="CVE-2026-12345",
+        )
+        is True
+    )
 
-    assert vulnerability_repository.delete_vulnerability(
-        cve_id="CVE-2026-12345",
-    ) is True
-    assert vulnerability_repository.get_vulnerability(
-        cve_id="CVE-2026-12345",
-    ) is None
+    assert (
+        vulnerability_repository.delete_vulnerability(
+            cve_id="CVE-2026-12345",
+        )
+        is True
+    )
+    assert (
+        vulnerability_repository.get_vulnerability(
+            cve_id="CVE-2026-12345",
+        )
+        is None
+    )
 
-    assert asset_repository.get_asset(
-        hostname="WEB-01",
-    ) is not None
-    assert asset_repository.get_asset(
-        hostname="DB-01",
-    ) is not None
+    assert (
+        asset_repository.get_asset(
+            hostname="WEB-01",
+        )
+        is not None
+    )
+    assert (
+        asset_repository.get_asset(
+            hostname="DB-01",
+        )
+        is not None
+    )
 
     assert asset_repository.get_asset_vulnerabilities("WEB-01") == []
     assert asset_repository.get_asset_vulnerabilities("DB-01") == []
@@ -521,9 +550,7 @@ def test_get_asset_with_vulnerabilities(db_session):
     db_session.add_all([asset, vulnerability])
     db_session.commit()
     repository = AssetRepository(session=db_session)
-    retrieved_asset = repository.get_asset_with_vulnerabilities(
-        "WEB-SERVER-01"
-    )
+    retrieved_asset = repository.get_asset_with_vulnerabilities("WEB-SERVER-01")
 
     assert retrieved_asset is not None
     assert retrieved_asset.hostname == "WEB-SERVER-01"
@@ -605,10 +632,7 @@ def test_get_assets_by_criticality_returns_matching_assets(db_session):
 
     assert len(assets_by_criticality) == 2
 
-    actual_hostnames = [
-        asset.hostname
-        for asset in assets_by_criticality
-    ]
+    actual_hostnames = [asset.hostname for asset in assets_by_criticality]
 
     assert actual_hostnames == ["DB-01", "WEB-01"]
 
@@ -632,11 +656,12 @@ def test_get_assets_by_criticality_returns_empty_list(db_session):
     assets_by_criticality = repository.get_assets_by_criticality("CRITICAL")
 
     assert assets_by_criticality == []
-    
+
 
 # =============================================================================
 # VULNERABILITY REPOSITORY RETRIEVAL TESTS
 # =============================================================================
+
 
 def test_repository_get_existing_vulnerability(db_session):
     """
@@ -655,10 +680,7 @@ def test_repository_get_existing_vulnerability(db_session):
 
     assert retrieved_vulnerability is not None
     assert retrieved_vulnerability.cve_id == "CVE-2025-44444"
-    assert (
-        retrieved_vulnerability.description
-        == "SQL injection vulnerability"
-    )
+    assert retrieved_vulnerability.description == "SQL injection vulnerability"
     assert retrieved_vulnerability.severity == "high"
 
 
@@ -668,9 +690,7 @@ def test_repository_get_nonexistent_vulnerability(db_session):
     returns None.
     """
     repository = VulnerabilityRepository(session=db_session)
-    unknown_vulnerability = repository.get_vulnerability(
-        cve_id="CVE-2025-33333"
-    )
+    unknown_vulnerability = repository.get_vulnerability(cve_id="CVE-2025-33333")
 
     assert unknown_vulnerability is None
 
@@ -691,9 +711,7 @@ def test_repository_add_vulnerability(db_session):
         severity="critical",
     )
     repository = VulnerabilityRepository(session=db_session)
-    retrieved_vulnerability = repository.add_vulnerability(
-        vulnerability
-    )
+    retrieved_vulnerability = repository.add_vulnerability(vulnerability)
     assert retrieved_vulnerability is vulnerability
 
     test_engine = db_session.get_bind()
@@ -735,9 +753,7 @@ def test_repository_duplicate_cve_raises_integrity_error(db_session):
     test_engine = db_session.get_bind()
 
     with Session(test_engine) as duplicate_session:
-        duplicate_repository = VulnerabilityRepository(
-            session=duplicate_session
-        )
+        duplicate_repository = VulnerabilityRepository(session=duplicate_session)
 
         with pytest.raises(IntegrityError):
             duplicate_repository.add_vulnerability(vulnerability_2)
@@ -818,8 +834,7 @@ def test_repository_update_vulnerability_severity(db_session):
         assert retrieved_vulnerability is not None
         assert retrieved_vulnerability.cve_id == "CVE-2025-66666"
         assert (
-            retrieved_vulnerability.description
-            == "Authentication bypass vulnerability"
+            retrieved_vulnerability.description == "Authentication bypass vulnerability"
         )
         assert retrieved_vulnerability.severity == "critical"
 
@@ -845,6 +860,7 @@ def test_repository_update_nonexistent_vulnerability(db_session):
 # =============================================================================
 # VULNERABILITY REPOSITORY DELETION TESTS
 # =============================================================================
+
 
 def test_repository_delete_existing_vulnerability(db_session):
     """

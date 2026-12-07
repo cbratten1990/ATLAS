@@ -66,7 +66,8 @@ asset_vulnerabilities = Table(
         primary_key=True,
     ),
 )
- 
+
+
 class AssetRecord(Base):
     """
     Represent an ATLAS asset as a persistent database record.
@@ -85,6 +86,7 @@ class AssetRecord(Base):
         vulnerabilities (list[VulnerabilityRecord]): Vulnerability
             records associated with this asset.
     """
+
     __tablename__ = "assets"
 
     hostname: Mapped[str] = mapped_column(
@@ -118,6 +120,7 @@ class VulnerabilityRecord(Base):
         severity (str): Severity classification of the vulnerability.
         assets (list[AssetRecord]): Assets associated with this vulnerability.
     """
+
     __tablename__ = "vulnerabilities"
 
     cve_id: Mapped[str] = mapped_column(
@@ -151,6 +154,7 @@ engine = create_engine(
     DATABASE_URL,
     echo=True,
 )
+
 
 # Enable SQLite foreign-key enforcement for application database connections.
 @event.listens_for(engine, "connect")

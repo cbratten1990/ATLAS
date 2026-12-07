@@ -18,8 +18,10 @@ Future functionality:
 """
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from atlas.api.routes.assets import router as asset_router
+from atlas.api.routes.risk import router as risk_router
 from atlas.api.routes.vulnerabilities import router as vulnerability_router
 
 # Initialize the ATLAS web API application.
@@ -29,6 +31,18 @@ app = FastAPI(
     version="0.1.0",
 )
 
+# Allow the local React development server to access the ATLAS API.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ],
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "PATCH", "DELETE"],
+    allow_headers=["Content-Type"],
+)
+
 # =============================================================================
 # API ROUTER REGISTRATION
 # =============================================================================
@@ -36,10 +50,12 @@ app = FastAPI(
 # Register asset management endpoints with the main application.
 app.include_router(asset_router)
 app.include_router(vulnerability_router)
+app.include_router(risk_router)
 
 # =============================================================================
 # HEALTH CHECK ENDPOINTS
 # =============================================================================
+
 
 # Provide a simple endpoint for checking API availability.
 @app.get("/health")

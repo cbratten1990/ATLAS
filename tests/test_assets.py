@@ -17,6 +17,7 @@ from atlas.assets import Asset, AssetInventory
 # FIXTURES
 # ======================================
 
+
 @pytest.fixture
 def sample_asset():
     """
@@ -109,7 +110,7 @@ def test_invalid_ip_address():
         )
 
     errors = exc_info.value.errors()
-    
+
     assert errors[0]["loc"] == ("ip_address",)
     assert errors[0]["type"] == "ip_any_address"
 
@@ -277,10 +278,7 @@ def test_multiple_invalid_asset_fields():
 
     errors = exc_info.value.errors()
     locations = {error["loc"] for error in errors}
-    error_types = {
-        error["loc"][0]: error["type"]
-        for error in errors
-    }
+    error_types = {error["loc"][0]: error["type"] for error in errors}
 
     assert len(errors) == 3
     assert locations == {
@@ -372,9 +370,7 @@ def test_invalid_asset_json():
     criticality value.
     """
     json_data = (
-        '{"hostname":"DATABASE-01",'
-        '"ip_address":"192.168.1.30",'
-        '"criticality":"banana"}'
+        '{"hostname":"DATABASE-01","ip_address":"192.168.1.30","criticality":"banana"}'
     )
     with pytest.raises(ValidationError) as exc_info:
         Asset.model_validate_json(json_data)
@@ -470,6 +466,7 @@ def test_asset_model_validate_invalid_dictionary():
 # ===========================================
 # ASSET INVENTORY TESTS
 # ===========================================
+
 
 def test_asset_inventory_initialization(empty_inventory):
     """

@@ -1,184 +1,1697 @@
-.counter {
-  font-size: 16px;
-  padding: 5px 10px;
-  border-radius: 5px;
-  color: var(--accent);
-  background: var(--accent-bg);
-  border: 2px solid transparent;
-  transition: border-color 0.3s;
-  margin-bottom: 24px;
-
-  &:hover {
-    border-color: var(--accent-border);
-  }
-  &:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-  }
+/* Define the main ATLAS application container. */
+#root {
+  width: 100%;
+  min-height: 100vh;
 }
 
-.hero {
-  position: relative;
-
-  .base,
-  .framework,
-  .vite {
-    inset-inline: 0;
-    margin: 0 auto;
-  }
-
-  .base {
-    width: 170px;
-    position: relative;
-    z-index: 0;
-  }
-
-  .framework,
-  .vite {
-    position: absolute;
-  }
-
-  .framework {
-    z-index: 1;
-    top: 34px;
-    height: 28px;
-    transform: perspective(2000px) rotateZ(300deg) rotateX(44deg) rotateY(39deg)
-      scale(1.4);
-  }
-
-  .vite {
-    z-index: 0;
-    top: 107px;
-    height: 26px;
-    width: auto;
-    transform: perspective(2000px) rotateZ(300deg) rotateX(40deg) rotateY(39deg)
-      scale(0.8);
-  }
+/* Establish the primary dashboard content area. */
+main {
+  width: 100%;
+  min-height: 100vh;
+  padding: 32px;
 }
 
-#center {
+/* Style the main application heading. */
+h1 {
+  margin: 0 0 12px;
+  color: #38bdf8;
+  font-size: 2rem;
+}
+
+/* Style secondary dashboard headings. */
+h2 {
+  color: #cbd5e1;
+  font-size: 1.25rem;
+}
+
+/* Style general dashboard text. */
+p {
+  color: #94a3b8;
+  line-height: 1.6;
+}
+
+/* Arrange the sidebar and dashboard content horizontally. */
+.app-layout {
   display: flex;
-  flex-direction: column;
-  gap: 25px;
-  place-content: center;
-  place-items: center;
-  flex-grow: 1;
-
-  @media (max-width: 1024px) {
-    padding: 32px 20px 24px;
-    gap: 18px;
-  }
+  min-height: 100vh;
 }
 
-#next-steps {
-  display: flex;
-  border-top: 1px solid var(--border);
-  text-align: left;
-
-  & > div {
-    flex: 1 1 0;
-    padding: 32px;
-    @media (max-width: 1024px) {
-      padding: 24px 20px;
-    }
-  }
-
-  .icon {
-    margin-bottom: 16px;
-    width: 22px;
-    height: 22px;
-  }
-
-  @media (max-width: 1024px) {
-    flex-direction: column;
-    text-align: center;
-  }
+/* Style the primary dashboard navigation sidebar. */
+.sidebar {
+  width: 240px;
+  min-height: 100vh;
+  padding: 24px;
+  background-color: #020617;
+  border-right: 1px solid #1e293b;
+  flex-shrink: 0;
 }
 
-#docs {
-  border-right: 1px solid var(--border);
-
-  @media (max-width: 1024px) {
-    border-right: none;
-    border-bottom: 1px solid var(--border);
-  }
-}
-
-#next-steps ul {
+/* Remove default spacing from the sidebar navigation list. */
+.sidebar ul {
   list-style: none;
   padding: 0;
-  display: flex;
-  gap: 8px;
-  margin: 32px 0 0;
-
-  .logo {
-    height: 18px;
-  }
-
-  a {
-    color: var(--text-h);
-    font-size: 16px;
-    border-radius: 6px;
-    background: var(--social-bg);
-    display: flex;
-    padding: 6px 12px;
-    align-items: center;
-    gap: 8px;
-    text-decoration: none;
-    transition: box-shadow 0.3s;
-
-    &:hover {
-      box-shadow: var(--shadow);
-    }
-    .button-icon {
-      height: 18px;
-      width: 18px;
-    }
-  }
-
-  @media (max-width: 1024px) {
-    margin-top: 20px;
-    flex-wrap: wrap;
-    justify-content: center;
-
-    li {
-      flex: 1 1 calc(50% - 8px);
-    }
-
-    a {
-      width: 100%;
-      justify-content: center;
-      box-sizing: border-box;
-    }
-  }
+  margin-top: 32px;
 }
 
-#spacer {
-  height: 88px;
-  border-top: 1px solid var(--border);
-  @media (max-width: 1024px) {
-    height: 48px;
-  }
+/* Space the navigation items vertically. */
+.sidebar li {
+  padding: 12px 0;
+  color: #94a3b8;
 }
 
-.ticks {
-  position: relative;
+/* Style sidebar navigation buttons. */
+.sidebar button {
   width: 100%;
+  padding: 12px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #94a3b8;
+  text-align: left;
+  cursor: pointer;
+}
 
-  &::before,
-  &::after {
-    content: '';
-    position: absolute;
-    top: -4.5px;
-    border: 5px solid transparent;
+/* Highlight the currently selected navigation page. */
+.sidebar button.active {
+  background-color: #1e293b;
+  color: #38bdf8;
+  font-weight: 600;
+}
+
+/* Provide visual feedback when hovering over navigation buttons. */
+.sidebar button:hover {
+  background-color: #1e293b;
+}
+
+/* Arrange dashboard metrics in a responsive grid. */
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 20px;
+  margin-top: 32px;
+}
+
+/* Style individual cybersecurity metric cards. */
+.metric-card {
+  background-color: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 10px;
+  padding: 24px;
+}
+
+/* Style metric card headings. */
+.metric-card h3 {
+  margin: 0 0 16px;
+  color: #94a3b8;
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+/* Emphasize metric values. */
+.metric-card p {
+  margin: 0;
+  color: #f8fafc;
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+/* Style the asset inventory container with a dark background, spacing, and rounded corners. */
+.asset-table {
+  background-color: #1e293b;
+  border-radius: 12px;
+  padding: 24px;
+  margin-top: 24px;
+}
+
+/* Make the asset inventory table fill its container and remove spacing between cell borders. */
+.asset-table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+/* Style table headers with left-aligned text, muted colors, and a bottom border. */
+.asset-table th {
+  text-align: left;
+  color: #94a3b8;
+  border-bottom: 1px solid #334155;
+  padding: 12px;
+}
+
+/* Add spacing and subtle borders to individual asset inventory data cells. */
+.asset-table td {
+  padding: 12px;
+  border-bottom: 1px solid #334155;
+}
+
+/* Highlight asset inventory rows when the user hovers over them. */
+.asset-table tbody tr:hover {
+  background-color: #334155;
+}
+
+/* Define the shared appearance of asset criticality badges. */
+.criticality-badge {
+  display: inline-block;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+/* Highlight critical assets using a red background and light red text. */
+.criticality-badge.critical {
+  background-color: #7f1d1d;
+  color: #fecaca;
+}
+
+/* Highlight high-criticality assets using an amber background and light amber text. */
+.criticality-badge.high {
+  background-color: #78350f;
+  color: #fde68a;
+}
+
+/* Highlight medium-criticality assets using a blue background and light blue text. */
+.criticality-badge.medium {
+  background-color: #1e3a8a;
+  color: #bfdbfe;
+}
+
+/* Highlight low-criticality assets using a green background and light green text. */
+.criticality-badge.low {
+  background-color: #14532d;
+  color: #bbf7d0;
+}
+
+/* Style the asset search input to match the ATLAS dark dashboard. */
+.asset-table input {
+  width: 100%;
+  padding: 12px 14px;
+  margin-bottom: 16px;
+  background-color: #172238;
+  color: #f1f5f9;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  font-size: 14px;
+  box-sizing: border-box;
+}
+
+/* Highlight the asset search field when it receives keyboard or mouse focus. */
+.asset-table input:focus {
+  outline: none;
+  border-color: #38bdf8;
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
+}
+
+/* Style the asset counter displayed beneath the search field. */
+.asset-count {
+  color: #94a3b8;
+  font-size: 13px;
+  margin-top: 0;
+  margin-bottom: 12px;
+}
+
+/* Style the asset criticality dropdown to match the dark dashboard. */
+.criticality-filter {
+  width: 200px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  background-color: #172238;
+  color: #f1f5f9;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+/* Highlight the criticality dropdown when it receives focus. */
+.criticality-filter:focus {
+  outline: none;
+  border-color: #38bdf8;
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
+}
+
+/* Style the hostname sorting dropdown to match the ATLAS dashboard. */
+.sort-direction {
+  width: 200px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  background-color: #172238;
+  color: #f1f5f9;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+/* Highlight the hostname sorting dropdown when it receives focus. */
+.sort-direction:focus {
+  outline: none;
+  border-color: #38bdf8;
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
+}
+
+/* Style the vulnerability management container. */
+.vulnerability-table {
+  margin-top: 24px;
+  background-color: #111c30;
+  padding: 24px;
+  border-radius: 12px;
+  border: 1px solid #263449;
+}
+
+/* Make the vulnerability table fill its container. */
+.vulnerability-table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+/* Style the vulnerability table headers. */
+.vulnerability-table th {
+  text-align: left;
+  padding: 12px;
+  color: #94a3b8;
+  border-bottom: 1px solid #334155;
+}
+
+/* Style the vulnerability table data cells. */
+.vulnerability-table td {
+  padding: 12px;
+  color: #e2e8f0;
+  border-bottom: 1px solid #263449;
+}
+
+/* Style vulnerability severity badges with consistent spacing and typography. */
+.severity-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Highlight critical-severity vulnerabilities in red. */
+.severity-badge.critical {
+  background-color: #7f1d1d;
+  color: #fecaca;
+}
+
+/* Highlight high-severity vulnerabilities in orange. */
+.severity-badge.high {
+  background-color: #7c2d12;
+  color: #fed7aa;
+}
+
+/* Highlight medium-severity vulnerabilities in amber. */
+.severity-badge.medium {
+  background-color: #78350f;
+  color: #fde68a;
+}
+
+/* Highlight low-severity vulnerabilities in green. */
+.severity-badge.low {
+  background-color: #14532d;
+  color: #bbf7d0;
+}
+
+/* Style the vulnerability counter displayed beneath the search field. */
+.vulnerability-count {
+  color: #94a3b8;
+  font-size: 13px;
+  margin-top: 0;
+  margin-bottom: 12px;
+}
+
+/* Style the vulnerability severity filter to match the ATLAS dashboard. */
+.severity-filter {
+  width: 200px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  background-color: #172238;
+  color: #f1f5f9;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+/* Highlight the vulnerability severity dropdown when focused. */
+.severity-filter:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+}
+
+/* Style the CVE sorting dropdown to match the ATLAS dashboard. */
+.vulnerability-sort {
+  width: 200px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  background-color: #172238;
+  color: #f1f5f9;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+/* Style the CVE search input to match the ATLAS dashboard. */
+.vulnerability-search {
+  width: 100%;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  background-color: #172238;
+  color: #f1f5f9;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  font-size: 14px;
+  box-sizing: border-box;
+}
+
+/* Highlight vulnerability search and sorting controls when focused. */
+.vulnerability-search:focus,
+.vulnerability-sort:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+}
+
+/* ========================================
+   RISK REPORTING - RISK LEVEL BADGES
+   ======================================== */
+
+/* Define shared styling for all risk level badges. */
+.risk-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* Apply red styling to critical risk badges. */
+.risk-critical {
+  background-color: #450a0a;
+  color: #f87171;
+}
+
+/* Apply orange styling to high risk badges. */
+.risk-high {
+  background-color: #431407;
+  color: #fb923c;
+}
+
+/* Apply yellow styling to medium risk badges. */
+.risk-medium {
+  background-color: #422006;
+  color: #facc15;
+}
+
+/* Apply green styling to low risk badges. */
+.risk-low {
+  background-color: #052e16;
+  color: #4ade80;
+}
+
+/* Apply neutral gray styling to unassessed asset badges. */
+.risk-unassessed {
+  background-color: #1f2937;
+  color: #9ca3af;
+}
+
+/* ========================================
+   RISK REPORTING - ASSET RANKINGS TABLE
+   ======================================== */
+
+/* Define spacing for the asset risk rankings section. */
+.risk-rankings {
+  margin-top: 32px;
+}
+
+/* Define the overall risk rankings table layout. */
+.risk-rankings-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 16px;
+}
+
+/* Style the risk rankings table header cells. */
+.risk-rankings-table th {
+  text-align: left;
+  padding: 12px 16px;
+  background-color: #1f2937;
+  color: #9ca3af;
+  font-size: 0.85rem;
+}
+
+/* Style the individual risk rankings table data cells. */
+.risk-rankings-table td {
+  padding: 12px 16px;
+  border-bottom: 1px solid #374151;
+  font-size: 0.9rem;
+}
+
+/* Highlight individual asset rows when hovered over. */
+.risk-rankings-table tbody tr:hover {
+  background-color: #1f2937;
+}
+
+/* Style the empty state for unavailable asset risk reports. */
+.risk-rankings-empty {
+  padding: 24px;
+  margin-top: 16px;
+  background-color: #1f2937;
+  border: 1px solid #374151;
+  border-radius: 8px;
+  color: #9ca3af;
+  text-align: center;
+}
+
+/* Style the risk scoring methodology explanation. */
+.risk-scoring-note {
+  margin-top: 16px;
+  font-size: 0.8rem;
+  color: #9ca3af;
+  line-height: 1.5;
+}
+
+/* ========================================
+   ASSET MANAGEMENT - REGISTRATION FORM
+   ======================================== */
+
+/* Define the asset registration form container. */
+.asset-form-section {
+  margin-top: 24px;
+  margin-bottom: 32px;
+  padding: 24px;
+  background-color: #111827;
+  border: 1px solid #374151;
+  border-radius: 8px;
+}
+
+/* Style the asset registration form heading. */
+.asset-form-section h2 {
+  margin-top: 0;
+  margin-bottom: 8px;
+  color: #f3f4f6;
+}
+
+/* Style the asset registration form description. */
+.asset-form-section > p {
+  margin-bottom: 20px;
+  color: #9ca3af;
+  font-size: 0.9rem;
+}
+
+/* Arrange the asset registration form fields. */
+.asset-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px;
+}
+
+/* Define the layout of individual form fields. */
+.asset-form-field {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 180px;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* Style the asset registration field labels. */
+.asset-form-field label {
+  color: #d1d5db;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+/* Define shared styling for asset form input controls. */
+.asset-form-field input,
+.asset-form-field select {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 12px;
+  background-color: #1f2937;
+  border: 1px solid #374151;
+  border-radius: 6px;
+  color: #f3f4f6;
+  font-family: inherit;
+  font-size: 0.9rem;
+  transition: border-color 0.2s ease;
+}
+
+/* Style placeholder text within asset form inputs. */
+.asset-form-field input::placeholder {
+  color: #6b7280;
+}
+
+/* Highlight asset form controls when focused. */
+.asset-form-field input:focus,
+.asset-form-field select:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+}
+
+/* Style the asset registration submission button. */
+.asset-form-submit {
+  min-height: 42px;
+  padding: 10px 20px;
+  background-color: #2563eb;
+  border: none;
+  border-radius: 6px;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+/* Highlight the submission button when hovered over. */
+.asset-form-submit:hover:not(:disabled) {
+  background-color: #1d4ed8;
+}
+
+/* Provide a visible keyboard focus indicator. */
+.asset-form-submit:focus-visible {
+  outline: 2px solid #60a5fa;
+  outline-offset: 3px;
+}
+
+/* Indicate when asset registration is unavailable. */
+.asset-form-submit:disabled {
+  background-color: #374151;
+  color: #9ca3af;
+  cursor: not-allowed;
+}
+
+/* Adapt the registration form to smaller screen widths. */
+@media (max-width: 768px) {
+  .asset-form {
+    flex-direction: column;
+    align-items: stretch;
   }
 
-  &::before {
-    left: 0;
-    border-left-color: var(--border);
+  .asset-form-field {
+    flex: 1 1 auto;
+    width: 100%;
   }
-  &::after {
-    right: 0;
-    border-right-color: var(--border);
+
+  .asset-form-submit {
+    width: 100%;
   }
+}
+
+/* ========================================
+   ASSET MANAGEMENT - SUBMISSION FEEDBACK
+   ======================================== */
+
+/* Define shared styling for asset registration feedback. */
+.asset-form-error,
+.asset-form-success {
+  margin-top: 16px;
+  margin-bottom: 0;
+  padding: 12px 16px;
+  border: 1px solid;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* Style unsuccessful asset registration feedback. */
+.asset-form-section > .asset-form-error {
+  background-color: #450a0a;
+  border-color: #991b1b;
+  color: #fca5a5;
+}
+
+/* Style successful asset registration feedback. */
+.asset-form-section > .asset-form-success {
+  background-color: #052e16;
+  border-color: #166534;
+  color: #86efac;
+}
+
+/* Indicate when asset registration fields are temporarily disabled. */
+.asset-form-field input:disabled,
+.asset-form-field select:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* ========================================
+   ASSET MANAGEMENT - CRITICALITY EDITOR
+   ======================================== */
+
+/* Define the layout of the inline criticality editor. */
+.asset-criticality-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Style the asset criticality selection control. */
+.asset-criticality-select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 120px;
+  padding: 8px 10px;
+  background-color: #1f2937;
+  border: 1px solid #4b5563;
+  border-radius: 6px;
+  color: #f3f4f6;
+  font-family: inherit;
+  font-size: 0.85rem;
+}
+
+/* Highlight the criticality selection control when focused. */
+.asset-criticality-select:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+}
+
+/* Arrange the asset editing action buttons. */
+.asset-criticality-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Define shared styling for asset editing buttons. */
+.asset-edit-save,
+.asset-edit-cancel {
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+/* Style the criticality update submission button. */
+.asset-edit-save {
+  background-color: #2563eb;
+  color: #ffffff;
+}
+
+/* Highlight the save button when hovered over. */
+.asset-edit-save:hover:not(:disabled) {
+  background-color: #1d4ed8;
+}
+
+/* Style the editing cancellation button. */
+.asset-edit-cancel {
+  background-color: #374151;
+  border-color: #4b5563;
+  color: #e5e7eb;
+}
+
+/* Highlight the cancellation button when hovered over. */
+.asset-edit-cancel:hover:not(:disabled) {
+  background-color: #4b5563;
+}
+
+/* Provide visible keyboard focus indicators. */
+.asset-edit-save:focus-visible,
+.asset-edit-cancel:focus-visible {
+  outline: 2px solid #60a5fa;
+  outline-offset: 3px;
+}
+
+/* Indicate when editing controls are unavailable. */
+.asset-edit-save:disabled,
+.asset-edit-cancel:disabled,
+.asset-criticality-select:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Style unsuccessful criticality update feedback. */
+.asset-edit-error {
+  margin: 0;
+  padding: 8px;
+  background-color: #450a0a;
+  border: 1px solid #991b1b;
+  border-radius: 5px;
+  color: #fca5a5;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* ========================================
+   ASSET MANAGEMENT - TABLE ACTIONS
+   ======================================== */
+
+/* Define the layout of asset management table cells. */
+.asset-management-cell {
+  min-width: 140px;
+  vertical-align: middle;
+}
+
+/* Style the asset criticality editing button. */
+.asset-edit-button {
+  padding: 6px 14px;
+  background-color: #1f2937;
+  border: 1px solid #4b5563;
+  border-radius: 5px;
+  color: #e5e7eb;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+/* Highlight the editing button when hovered over. */
+.asset-edit-button:hover:not(:disabled) {
+  background-color: #374151;
+  border-color: #60a5fa;
+}
+
+/* Provide a visible keyboard focus indicator. */
+.asset-edit-button:focus-visible {
+  outline: 2px solid #60a5fa;
+  outline-offset: 3px;
+}
+
+/* Indicate when asset editing is unavailable. */
+.asset-edit-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Indicate when asset filtering controls are temporarily disabled. */
+.asset-table input:disabled,
+.asset-table select:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* ========================================
+   ASSET DELETION CONFIRMATION
+   ======================================== */
+
+.asset-delete-confirmation {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 180px;
+  padding: 12px;
+  background-color: rgba(127, 29, 29, 0.15);
+  border: 1px solid #7f1d1d;
+  border-radius: 6px;
+}
+
+.asset-delete-warning {
+  margin: 0;
+  color: #fca5a5;
+  font-size: 0.85rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.asset-delete-description {
+  margin: 0;
+  color: #9ca3af;
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.asset-delete-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.asset-delete-confirm,
+.asset-delete-cancel {
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.asset-delete-confirm {
+  background-color: #b91c1c;
+  color: #ffffff;
+}
+
+.asset-delete-confirm:hover:not(:disabled) {
+  background-color: #991b1b;
+}
+
+.asset-delete-cancel {
+  background-color: #374151;
+  color: #e5e7eb;
+  border-color: #4b5563;
+}
+
+.asset-delete-cancel:hover:not(:disabled) {
+  background-color: #4b5563;
+}
+
+.asset-delete-confirm:focus-visible,
+.asset-delete-cancel:focus-visible {
+  outline: 2px solid #60a5fa;
+  outline-offset: 2px;
+}
+
+.asset-delete-confirm:disabled,
+.asset-delete-cancel:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.asset-delete-error {
+  margin: 0;
+  color: #f87171;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* ========================================
+   ASSET MANAGEMENT ACTIONS
+   ======================================== */
+
+.asset-management-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.asset-delete-button {
+  padding: 6px 14px;
+  background-color: transparent;
+  color: #f87171;
+  border: 1px solid #7f1d1d;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.asset-delete-button:hover:not(:disabled) {
+  background-color: #7f1d1d;
+  border-color: #b91c1c;
+  color: #ffffff;
+}
+
+.asset-delete-button:focus-visible {
+  outline: 2px solid #f87171;
+  outline-offset: 2px;
+}
+
+.asset-delete-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ========================================
+   VULNERABILITY REGISTRATION FORM
+   ======================================== */
+
+.vulnerability-form-section {
+  margin-top: 24px;
+  margin-bottom: 32px;
+  padding: 24px;
+  background-color: #111827;
+  border: 1px solid #374151;
+  border-radius: 8px;
+}
+
+.vulnerability-form-section h2 {
+  margin-top: 0;
+  margin-bottom: 8px;
+  color: #f3f4f6;
+}
+
+.vulnerability-form-section > p {
+  margin-bottom: 20px;
+  color: #9ca3af;
+  font-size: 0.9rem;
+}
+
+.vulnerability-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px;
+}
+
+.vulnerability-form-field {
+  display: flex;
+  flex: 1 1 220px;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.vulnerability-form-field label {
+  color: #d1d5db;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.vulnerability-form-field input,
+.vulnerability-form-field select,
+.vulnerability-form-field textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10px 12px;
+  background-color: #1f2937;
+  color: #f3f4f6;
+  border: 1px solid #4b5563;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 0.9rem;
+  transition: border-color 0.2s ease;
+}
+
+.vulnerability-form-field input::placeholder,
+.vulnerability-form-field textarea::placeholder {
+  color: #6b7280;
+}
+
+.vulnerability-form-field input:focus,
+.vulnerability-form-field select:focus,
+.vulnerability-form-field textarea:focus {
+  outline: none;
+  border-color: #3b82f6;
+}
+
+.vulnerability-description-field {
+  flex: 1 1 100%;
+}
+
+.vulnerability-form-field textarea {
+  min-height: 100px;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.vulnerability-form-submit {
+  padding: 10px 18px;
+  background-color: #2563eb;
+  color: #ffffff;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.vulnerability-form-submit:hover:not(:disabled) {
+  background-color: #1d4ed8;
+}
+
+.vulnerability-form-submit:focus-visible {
+  outline: 2px solid #60a5fa;
+  outline-offset: 2px;
+}
+
+.vulnerability-form-field input:disabled,
+.vulnerability-form-field select:disabled,
+.vulnerability-form-field textarea:disabled,
+.vulnerability-form-submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.vulnerability-form-section .vulnerability-form-error {
+  margin-top: 16px;
+  margin-bottom: 0;
+  color: #f87171;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.vulnerability-form-section .vulnerability-form-success {
+  margin-top: 16px;
+  margin-bottom: 0;
+  color: #4ade80;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+/* Responsive vulnerability registration layout. */
+
+@media (max-width: 768px) {
+  .vulnerability-form-field {
+    flex-basis: 100%;
+  }
+
+  .vulnerability-form-submit {
+    width: 100%;
+  }
+}
+
+/* ========================================
+   VULNERABILITY SEVERITY EDITOR
+   ======================================== */
+
+.vulnerability-severity-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.vulnerability-severity-select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 120px;
+  padding: 8px 10px;
+  background-color: #1f2937;
+  color: #f3f4f6;
+  border: 1px solid #4b5563;
+  border-radius: 4px;
+  font-size: 0.85rem;
+}
+
+.vulnerability-severity-select:focus {
+  outline: none;
+  border-color: #3b82f6;
+}
+
+.vulnerability-severity-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.vulnerability-edit-save,
+.vulnerability-edit-cancel {
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.vulnerability-edit-save {
+  background-color: #2563eb;
+  color: #ffffff;
+}
+
+.vulnerability-edit-save:hover:not(:disabled) {
+  background-color: #1d4ed8;
+}
+
+.vulnerability-edit-cancel {
+  background-color: #374151;
+  color: #e5e7eb;
+  border-color: #4b5563;
+}
+
+.vulnerability-edit-cancel:hover:not(:disabled) {
+  background-color: #4b5563;
+}
+
+.vulnerability-edit-save:focus-visible,
+.vulnerability-edit-cancel:focus-visible {
+  outline: 2px solid #60a5fa;
+  outline-offset: 2px;
+}
+
+.vulnerability-severity-select:disabled,
+.vulnerability-edit-save:disabled,
+.vulnerability-edit-cancel:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.vulnerability-edit-error {
+  margin: 0;
+  color: #f87171;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* ========================================
+   VULNERABILITY MANAGEMENT CONTROLS
+   ======================================== */
+
+.vulnerability-management-cell {
+  min-width: 140px;
+  vertical-align: middle;
+}
+
+.vulnerability-edit-button {
+  padding: 6px 14px;
+  background-color: #374151;
+  color: #e5e7eb;
+  border: 1px solid #4b5563;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.vulnerability-edit-button:hover:not(:disabled) {
+  background-color: #4b5563;
+  border-color: #3b82f6;
+}
+
+.vulnerability-edit-button:focus-visible {
+  outline: 2px solid #60a5fa;
+  outline-offset: 2px;
+}
+
+.vulnerability-edit-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.vulnerability-table input:disabled,
+.vulnerability-table select:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* ========================================
+   VULNERABILITY DELETION CONFIRMATION
+   ======================================== */
+
+.vulnerability-delete-confirmation {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 180px;
+  padding: 12px;
+  background-color: rgba(127, 29, 29, 0.15);
+  border: 1px solid #7f1d1d;
+  border-radius: 6px;
+}
+
+.vulnerability-delete-warning {
+  margin: 0;
+  color: #fca5a5;
+  font-size: 0.85rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.vulnerability-delete-description {
+  margin: 0;
+  color: #9ca3af;
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.vulnerability-delete-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.vulnerability-delete-confirm,
+.vulnerability-delete-cancel {
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.vulnerability-delete-confirm {
+  background-color: #b91c1c;
+  color: #ffffff;
+}
+
+.vulnerability-delete-confirm:hover:not(:disabled) {
+  background-color: #991b1b;
+}
+
+.vulnerability-delete-cancel {
+  background-color: #374151;
+  color: #e5e7eb;
+  border-color: #4b5563;
+}
+
+.vulnerability-delete-cancel:hover:not(:disabled) {
+  background-color: #4b5563;
+}
+
+.vulnerability-delete-confirm:focus-visible,
+.vulnerability-delete-cancel:focus-visible {
+  outline: 2px solid #60a5fa;
+  outline-offset: 2px;
+}
+
+.vulnerability-delete-confirm:disabled,
+.vulnerability-delete-cancel:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.vulnerability-delete-error {
+  margin: 0;
+  color: #f87171;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* ========================================
+   VULNERABILITY MANAGEMENT ACTIONS
+   ======================================== */
+
+.vulnerability-management-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.vulnerability-delete-button {
+  padding: 6px 14px;
+  background-color: transparent;
+  color: #f87171;
+  border: 1px solid #7f1d1d;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.vulnerability-delete-button:hover:not(:disabled) {
+  background-color: #7f1d1d;
+  border-color: #b91c1c;
+  color: #ffffff;
+}
+
+.vulnerability-delete-button:focus-visible {
+  outline: 2px solid #f87171;
+  outline-offset: 2px;
+}
+
+.vulnerability-delete-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ========================================
+   ASSET VULNERABILITY ASSOCIATION MANAGER
+   ======================================== */
+
+.asset-vulnerability-manager {
+  margin-top: 32px;
+  margin-bottom: 32px;
+  padding: 24px;
+  background-color: #111827;
+  border: 1px solid #374151;
+  border-radius: 8px;
+}
+
+.asset-vulnerability-manager h2 {
+  margin-top: 0;
+  margin-bottom: 8px;
+  color: #f9fafb;
+}
+
+.asset-vulnerability-manager > p {
+  color: #9ca3af;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.association-asset-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 420px;
+  margin-top: 24px;
+  margin-bottom: 24px;
+}
+
+.association-asset-field label {
+  color: #d1d5db;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.association-asset-field select {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10px 12px;
+  background-color: #1f2937;
+  color: #e5e7eb;
+  border: 1px solid #4b5563;
+  border-radius: 6px;
+  font-size: 0.85rem;
+}
+
+.association-asset-field select:focus-visible {
+  outline: 2px solid #60a5fa;
+  outline-offset: 2px;
+}
+
+.association-asset-field select:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.associated-vulnerabilities {
+  margin-top: 24px;
+  overflow-x: auto;
+}
+
+.associated-vulnerabilities h3 {
+  margin-bottom: 8px;
+  color: #e5e7eb;
+  font-size: 1rem;
+}
+
+.association-count {
+  margin-bottom: 16px;
+  color: #9ca3af;
+  font-size: 0.8rem;
+}
+
+.association-status {
+  padding: 16px;
+  background-color: #1f2937;
+  color: #9ca3af;
+  border: 1px solid #374151;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.association-error {
+  padding: 12px;
+  background-color: rgba(127, 29, 29, 0.15);
+  color: #f87171;
+  border: 1px solid #7f1d1d;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.associated-vulnerabilities table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.associated-vulnerabilities th,
+.associated-vulnerabilities td {
+  padding: 12px;
+  border-bottom: 1px solid #374151;
+  text-align: left;
+  font-size: 0.85rem;
+}
+
+.associated-vulnerabilities th {
+  background-color: #1f2937;
+  color: #d1d5db;
+  font-weight: 600;
+}
+
+.associated-vulnerabilities td {
+  color: #e5e7eb;
+}
+
+@media (max-width: 768px) {
+  .asset-vulnerability-manager {
+    padding: 16px;
+  }
+}
+
+/* ========================================
+   VULNERABILITY ASSOCIATION CREATION
+   ======================================== */
+
+.association-create-form {
+  margin-bottom: 32px;
+  padding: 20px;
+  background-color: #1f2937;
+  border: 1px solid #374151;
+  border-radius: 6px;
+}
+
+.association-create-form h3 {
+  margin-top: 0;
+  margin-bottom: 8px;
+}
+
+.association-create-description {
+  margin-bottom: 20px;
+  color: #9ca3af;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.association-create-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px;
+}
+
+.association-vulnerability-field {
+  display: flex;
+  flex: 1 1 240px;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.association-vulnerability-field label {
+  color: #d1d5db;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.association-vulnerability-field select {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10px 12px;
+  background-color: #111827;
+  color: #e5e7eb;
+  border: 1px solid #4b5563;
+  border-radius: 6px;
+  font-size: 0.85rem;
+}
+
+.association-create-button {
+  padding: 10px 16px;
+  background-color: #2563eb;
+  color: #ffffff;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.association-create-button:hover:not(:disabled) {
+  background-color: #1d4ed8;
+}
+
+.association-create-button:focus-visible,
+.association-vulnerability-field select:focus-visible {
+  outline: 2px solid #60a5fa;
+  outline-offset: 2px;
+}
+
+.association-create-button:disabled,
+.association-vulnerability-field select:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.association-success {
+  margin-top: 16px;
+  padding: 12px;
+  background-color: rgba(20, 83, 45, 0.2);
+  color: #86efac;
+  border: 1px solid #166534;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 768px) {
+  .association-create-button {
+    width: 100%;
+  }
+}
+
+/* ========================================
+   ASSOCIATION SYNCHRONIZATION FEEDBACK
+   ======================================== */
+
+.association-warning {
+  margin-top: 16px;
+  padding: 12px;
+  background-color: rgba(120, 53, 15, 0.2);
+  color: #fcd34d;
+  border: 1px solid #92400e;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* ========================================
+   ASSOCIATION REMOVAL CONFIRMATION
+   ======================================== */
+
+.association-remove-confirmation {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 200px;
+  padding: 12px;
+  background-color: rgba(127, 29, 29, 0.12);
+  border: 1px solid #7f1d1d;
+  border-radius: 6px;
+}
+
+.association-remove-heading {
+  margin: 0;
+  color: #fca5a5;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.association-remove-description {
+  margin: 0;
+  color: #d1d5db;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.association-remove-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.association-remove-confirm,
+.association-remove-cancel {
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  color: #ffffff;
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.association-remove-confirm {
+  background-color: #b91c1c;
+}
+
+.association-remove-confirm:hover:not(:disabled) {
+  background-color: #991b1b;
+}
+
+.association-remove-cancel {
+  background-color: #374151;
+  border-color: #4b5563;
+}
+
+.association-remove-cancel:hover:not(:disabled) {
+  background-color: #4b5563;
+}
+
+.association-remove-confirm:focus-visible,
+.association-remove-cancel:focus-visible {
+  outline: 2px solid #60a5fa;
+  outline-offset: 2px;
+}
+
+.association-remove-confirm:disabled,
+.association-remove-cancel:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.association-remove-error {
+  margin: 0;
+  color: #f87171;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* ========================================
+   ASSOCIATION MANAGEMENT CONTROLS
+   ======================================== */
+
+.association-management-cell {
+  min-width: 120px;
+  vertical-align: middle;
+}
+
+.association-remove-button {
+  padding: 6px 12px;
+  background-color: transparent;
+  color: #f87171;
+  border: 1px solid #7f1d1d;
+  border-radius: 5px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.association-remove-button:hover:not(:disabled) {
+  background-color: #7f1d1d;
+  color: #ffffff;
+}
+
+.association-remove-button:focus-visible {
+  outline: 2px solid #60a5fa;
+  outline-offset: 2px;
+}
+
+.association-remove-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }

@@ -11,13 +11,10 @@ from sqlalchemy.orm import Session
 from atlas.database import AssetRecord, engine
 
 # Build a SQLAlchemy query for a specific asset.
-statement = select(AssetRecord).where(
-    AssetRecord.hostname == "WEB-SERVER-01"
-)
+statement = select(AssetRecord).where(AssetRecord.hostname == "WEB-SERVER-01")
 
 # Open a session to execute the query.
 with Session(engine) as session:
-
     # Execute the query and retrieve one ORM object or None.
     asset = session.scalars(statement).one_or_none()
 

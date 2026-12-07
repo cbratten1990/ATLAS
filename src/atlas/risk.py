@@ -76,7 +76,10 @@ def calculate_risk_score(
     return criticality_weight * severity_weight
 
 
-def classify_risk_score(score: int) -> str:
+# Classify a validated numerical score into a supported risk level.
+def classify_risk_score(
+    score: int,
+) -> Literal["low", "medium", "high", "critical"]:
     """
     Classify a numerical cybersecurity risk score.
 
@@ -97,8 +100,7 @@ def classify_risk_score(score: int) -> str:
     # Reject scores outside the supported risk-score range.
     if not 1 <= score <= 16:
         raise ValueError(
-            f"Risk score must be between 1 and 16 (inclusive); "
-            f"received {score}."
+            f"Risk score must be between 1 and 16 (inclusive); received {score}."
         )
 
     if 1 <= score <= 3:
@@ -243,7 +245,7 @@ def assess_asset_vulnerabilities(
         raise ValueError(
             f"Asset '{hostname}' does not exist in the inventory."
         ) from exc
-    
+
     asset_cves = registry.get_vulnerabilities_for_asset(hostname)
     assessments = []
 
@@ -273,9 +275,7 @@ def prioritize_risk_assessments(
     collection of risk assessments.
     """
     return sorted(
-        assessments,
-        key=lambda assessment: assessment.risk_score,
-        reverse=True
+        assessments, key=lambda assessment: assessment.risk_score, reverse=True
     )
 
 
@@ -461,10 +461,7 @@ def calculate_total_asset_risk(
 
     Return zero when the asset has no risk assessments.
     """
-    return sum(
-        assessment.risk_score
-        for assessment in report.assessments
-    )
+    return sum(assessment.risk_score for assessment in report.assessments)
 
 
 def rank_assets_by_total_risk(

@@ -16,8 +16,33 @@ build-backend = "hatchling.build"
 [dependency-groups]
 dev = [
     "httpx2>=2.16.0",
+    "mypy>=2.4.1",
     "pytest>=8.0",
+    "ruff>=0.17.6",
 ]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+
+# Configure Ruff's Python linting and formatting behavior.
+[tool.ruff]
+line-length = 88
+target-version = "py312"
+
+# Enable common Python errors, warnings, and import-order checks.
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]
+
+# Configure consistent string formatting.
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+
+# Configure static type checking for the ATLAS Python backend.
+[tool.mypy]
+python_version = "3.12"
+warn_unused_configs = true
+check_untyped_defs = true
+disallow_untyped_defs = false

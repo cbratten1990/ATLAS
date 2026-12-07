@@ -156,18 +156,14 @@ class AssetRepository:
         if retrieved_asset is None:
             return False
 
-        retrieved_vulnerability = self.session.get(
-            VulnerabilityRecord, cve_id
-        )
+        retrieved_vulnerability = self.session.get(VulnerabilityRecord, cve_id)
         if retrieved_vulnerability is None:
             return False
 
         if retrieved_vulnerability not in retrieved_asset.vulnerabilities:
             return False
 
-        retrieved_asset.vulnerabilities.remove(
-            retrieved_vulnerability
-        )
+        retrieved_asset.vulnerabilities.remove(retrieved_vulnerability)
         self.session.commit()
         return True
 
@@ -243,6 +239,28 @@ class AssetRepository:
 
         return result.scalar_one_or_none()
 
+    # Retrieve all assets with their associated vulnerabilities eagerly loaded.
+    def get_all_assets_with_vulnerabilities(self) -> list[AssetRecord]:
+        """
+        Retrieve all assets and their associated vulnerabilities.
+
+        Eagerly load vulnerability relationships to support
+        inventory-wide risk analysis while minimizing additional
+        database queries.
+
+        Returns:
+            list[AssetRecord]: All asset records with their associated
+                vulnerabilities loaded. An empty list is returned
+                when no assets exist.
+        """
+        statement = select(AssetRecord).options(
+            selectinload(AssetRecord.vulnerabilities)
+        )
+
+        result = self.session.execute(statement)
+
+        return list(result.scalars().all())
+
 
 class VulnerabilityRepository:
     """
@@ -254,6 +272,7 @@ class VulnerabilityRepository:
     Attributes:
         session (Session): SQLAlchemy session used for database operations.
     """
+
     def __init__(self, session: Session):
         """
         Initialize the vulnerability repository with an existing session.
@@ -274,9 +293,7 @@ class VulnerabilityRepository:
             VulnerabilityRecord | None: Matching vulnerability record,
                 or None if the CVE identifier is not found.
         """
-        return self.session.get(
-            VulnerabilityRecord, cve_id
-        )
+        return self.session.get(VulnerabilityRecord, cve_id)
 
     def add_vulnerability(
         self,
@@ -343,7 +360,7 @@ class VulnerabilityRepository:
 
         self.session.delete(vulnerability_for_deletion)
         self.session.commit()
-        
+
         return True
 
     # Retrieve all registered vulnerabilities in a consistent order.

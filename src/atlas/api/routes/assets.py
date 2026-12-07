@@ -48,6 +48,7 @@ DatabaseSession = Annotated[
 # ASSET RETRIEVAL ENDPOINTS
 # =============================================================================
 
+
 # Retrieve the asset inventory, optionally filtered by criticality.
 @router.get("", response_model=list[AssetResponse])
 def list_assets(
@@ -67,10 +68,7 @@ def list_assets(
     else:
         assets = repository.get_assets_by_criticality(criticality)
 
-    return [
-        AssetResponse.model_validate(asset)
-        for asset in assets
-    ]
+    return [AssetResponse.model_validate(asset) for asset in assets]
 
 
 # Retrieve a single asset record using its hostname.
@@ -281,7 +279,7 @@ def assign_asset_vulnerability(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Asset '{hostname}' does not exist.",
         )
-    
+
     vulnerability = vulnerability_repository.get_vulnerability(cve_id)
     if vulnerability is None:
         raise HTTPException(

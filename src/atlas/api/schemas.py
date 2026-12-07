@@ -32,7 +32,7 @@ class AssetCreate(BaseModel):
     Require a nonempty hostname, a valid IP address, and a
     supported asset criticality classification.
     """
-    
+
     hostname: Annotated[
         str,
         StringConstraints(
@@ -42,7 +42,7 @@ class AssetCreate(BaseModel):
     ]
     ip_address: IPvAnyAddress
     criticality: Literal["LOW", "MEDIUM", "HIGH", "CRITICAL"]
-    
+
 
 # =============================================================================
 # ASSET RESPONSE SCHEMAS
@@ -67,6 +67,7 @@ class AssetResponse(BaseModel):
 # =============================================================================
 # ASSET UPDATE SCHEMAS
 # =============================================================================
+
 
 # Validate criticality updates submitted through the ATLAS API.
 class AssetCriticalityUpdate(BaseModel):

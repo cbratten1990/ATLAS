@@ -24,6 +24,7 @@ from atlas.database import engine
 # DATABASE SESSION DEPENDENCIES
 # =============================================================================
 
+
 # Provide a managed SQLAlchemy session for an API request.
 def get_db_session() -> Generator[Session, None, None]:
     """

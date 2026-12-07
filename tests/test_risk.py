@@ -1,4 +1,3 @@
-
 """
 Unit tests for the ATLAS risk assessment components.
 
@@ -637,11 +636,14 @@ def test_is_vulnerability_registered(populated_registry):
     Confirm that a CVE identifier associated with a specific
     hostname is correctly identified by the risk assessment helper.
     """
-    assert is_vulnerability_registered(
-        registry=populated_registry,
-        hostname="WEB-SERVER-01",
-        cve_id="CVE-2025-12345",
-    ) is True
+    assert (
+        is_vulnerability_registered(
+            registry=populated_registry,
+            hostname="WEB-SERVER-01",
+            cve_id="CVE-2025-12345",
+        )
+        is True
+    )
 
 
 def test_is_vulnerability_registered_wrong_asset(populated_registry):
@@ -651,11 +653,14 @@ def test_is_vulnerability_registered_wrong_asset(populated_registry):
     Confirm that a CVE registered against one hostname
     is not incorrectly reported as associated with another hostname.
     """
-    assert is_vulnerability_registered(
-        registry=populated_registry,
-        hostname="DB-SERVER-01",
-        cve_id="CVE-2025-12345",
-    ) is False
+    assert (
+        is_vulnerability_registered(
+            registry=populated_registry,
+            hostname="DB-SERVER-01",
+            cve_id="CVE-2025-12345",
+        )
+        is False
+    )
 
 
 # =============================================================================
@@ -664,7 +669,7 @@ def test_is_vulnerability_registered_wrong_asset(populated_registry):
 
 
 def test_assess_asset_vulnerabilities_multiple_cves(
-        populated_inventory, sample_vulnerabilities, populated_registry
+    populated_inventory, sample_vulnerabilities, populated_registry
 ):
     """
     Verify that ATLAS assesses multiple vulnerabilities for one asset.
@@ -681,10 +686,7 @@ def test_assess_asset_vulnerabilities_multiple_cves(
     )
     assert len(assessments) == 3
 
-    assessments_by_cve = {
-        assessment.cve_id: assessment
-        for assessment in assessments
-    }
+    assessments_by_cve = {assessment.cve_id: assessment for assessment in assessments}
 
     assert assessments_by_cve["CVE-2025-12345"].risk_score == 12
     assert assessments_by_cve["CVE-2025-12345"].risk_level == "critical"
@@ -694,10 +696,10 @@ def test_assess_asset_vulnerabilities_multiple_cves(
     assert assessments_by_cve["CVE-2025-11111"].risk_level == "medium"
 
     assert set(assessments_by_cve) == {
-    "CVE-2025-12345",
-    "CVE-2025-67890",
-    "CVE-2025-11111",
-}
+        "CVE-2025-12345",
+        "CVE-2025-67890",
+        "CVE-2025-11111",
+    }
 
     for cve_id, assessment in assessments_by_cve.items():
         assert assessment.hostname == "WEB-SERVER-01"
@@ -820,6 +822,7 @@ def test_prioritize_risk_assessments_equal_scores():
 # TESTING RISK ASSESSMENT SUMMARIES
 # =============================================================================
 
+
 def test_summarize_risk_assessments():
     """
     Verify that ATLAS correctly summarizes risk assessments by classification.
@@ -888,6 +891,7 @@ def test_summarize_risk_assessments_empty():
 # TESTING COMPLETE ASSET RISK REPORT GENERATION
 # =============================================================================
 
+
 def test_generate_asset_risk_report(
     populated_inventory,
     sample_vulnerabilities,
@@ -913,10 +917,7 @@ def test_generate_asset_risk_report(
         "medium": 1,
         "low": 0,
     }
-    risk_scores = [
-        assessment.risk_score
-        for assessment in report.assessments
-    ]
+    risk_scores = [assessment.risk_score for assessment in report.assessments]
 
     assert isinstance(report, AssetRiskReport)
     assert report.hostname == "WEB-SERVER-01"
@@ -986,9 +987,11 @@ def test_generate_asset_risk_report_without_vulnerabilities() -> None:
 
     assert report.summary == expected_summary
 
+
 # =============================================================================
 # TESTING ASSET RISK REPORT SERIALIZATION
 # =============================================================================
+
 
 def test_asset_risk_report_serialization(
     populated_inventory,
@@ -1013,12 +1016,13 @@ def test_asset_risk_report_serialization(
     assert report_dict["hostname"] == "WEB-SERVER-01"
     assert len(report_dict["assessments"]) == 3
     assert isinstance(report_dict["assessments"][0], dict)
-    assert  report_dict["assessments"][0]["risk_score"] == 12
+    assert report_dict["assessments"][0]["risk_score"] == 12
 
 
 # =============================================================================
 # TESTING ASSET RISK REPORT JSON ROUND-TRIP
 # =============================================================================
+
 
 def test_asset_risk_report_json_round_trip(
     populated_inventory,
@@ -1053,6 +1057,7 @@ def test_asset_risk_report_json_round_trip(
 # =============================================================================
 # TESTING ASSET RISK REPORT FILE PERSISTENCE
 # =============================================================================
+
 
 def test_save_asset_risk_report(
     tmp_path,
@@ -1089,6 +1094,7 @@ def test_save_asset_risk_report(
 # TESTING ASSET RISK REPORT SAVE AND LOAD INTEGRATION
 # =============================================================================
 
+
 def test_save_and_load_asset_risk_report(
     tmp_path,
     populated_inventory,
@@ -1123,6 +1129,7 @@ def test_save_and_load_asset_risk_report(
 # TESTING MISSING ASSET RISK REPORT FILES
 # =============================================================================
 
+
 def test_load_asset_risk_report_missing_file(tmp_path):
     """
     Verify that loading a nonexistent risk report raises FileNotFoundError.
@@ -1139,6 +1146,7 @@ def test_load_asset_risk_report_missing_file(tmp_path):
 # =============================================================================
 # TESTING CORRUPTED ASSET RISK REPORT FILES
 # =============================================================================
+
 
 def test_load_asset_risk_report_corrupted_json(tmp_path):
     """
@@ -1179,30 +1187,22 @@ def test_generate_inventory_risk_reports(
         registry=populated_registry,
     )
     assert len(reports) == 3
-    assert all(
-        isinstance(report, AssetRiskReport)
-        for report in reports
-    )
+    assert all(isinstance(report, AssetRiskReport) for report in reports)
 
-    hostnames = {
-        report.hostname for report in reports
-    }
+    hostnames = {report.hostname for report in reports}
     expected_hostnames = {
-        "WEB-SERVER-01", "DB-SERVER-01", "WORKSTATION-01",
+        "WEB-SERVER-01",
+        "DB-SERVER-01",
+        "WORKSTATION-01",
     }
     assert hostnames == expected_hostnames
 
     web_report = next(
-        report for report in reports
-        if report.hostname == "WEB-SERVER-01"
+        report for report in reports if report.hostname == "WEB-SERVER-01"
     )
-    db_report = next(
-        report for report in reports
-        if report.hostname == "DB-SERVER-01"
-    )
+    db_report = next(report for report in reports if report.hostname == "DB-SERVER-01")
     workstation_report = next(
-        report for report in reports
-        if report.hostname == "WORKSTATION-01"
+        report for report in reports if report.hostname == "WORKSTATION-01"
     )
     assert len(web_report.assessments) == 3
     assert len(db_report.assessments) == 0
@@ -1264,9 +1264,7 @@ def test_rank_assets_by_risk(
     )
     reports_copy = reports.copy()
     ranked_reports = rank_assets_by_risk(reports)
-    remaining_hostnames = {
-        report.hostname for report in ranked_reports[1:]
-    }
+    remaining_hostnames = {report.hostname for report in ranked_reports[1:]}
 
     assert len(ranked_reports) == 3
     assert ranked_reports[0].hostname == "WEB-SERVER-01"
@@ -1300,13 +1298,9 @@ def test_calculate_total_asset_risk(
         registry=populated_registry,
     )
     web_report = next(
-        report for report in reports
-        if report.hostname == "WEB-SERVER-01"
+        report for report in reports if report.hostname == "WEB-SERVER-01"
     )
-    db_report = next(
-        report for report in reports
-        if report.hostname == "DB-SERVER-01"
-    )
+    db_report = next(report for report in reports if report.hostname == "DB-SERVER-01")
     web_report_score = calculate_total_asset_risk(web_report)
     db_report_score = calculate_total_asset_risk(db_report)
 
@@ -1407,10 +1401,8 @@ def test_rank_assets_by_total_risk():
     assert hostnames == expected_hostnames
     assert reports == reports_copy
     assert ranked_reports is not reports
-    
+
 
 # =============================================================================
 # TESTING RiskAssessment MODEL VALIDATION
 # =============================================================================
-
-

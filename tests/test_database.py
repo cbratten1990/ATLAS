@@ -19,7 +19,6 @@ Test Coverage:
     - Enforcement of unique primary-key constraints.
 """
 
-
 import pytest
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
@@ -35,6 +34,7 @@ from atlas.database import (
 # =============================================================================
 # ASSET INSERTION TESTS
 # =============================================================================
+
 
 def test_insert_asset(db_session):
     """
@@ -59,24 +59,20 @@ def test_insert_asset(db_session):
 # ASSET RETRIEVAL TESTS
 # =============================================================================
 
+
 def test_asset_persists_across_sessions(db_session):
     """
     Verify that committed assets remain accessible in a new session.
     """
     asset = AssetRecord(
-        hostname="PERSISTENCE-SERVER-01",
-        ip_address="10.0.0.20",
-        criticality="medium"
+        hostname="PERSISTENCE-SERVER-01", ip_address="10.0.0.20", criticality="medium"
     )
     db_session.add(asset)
     db_session.commit()
     test_engine = db_session.get_bind()
 
     with Session(test_engine) as new_session:
-        retrieved_asset = new_session.get(
-            AssetRecord,
-            "PERSISTENCE-SERVER-01"
-        )
+        retrieved_asset = new_session.get(AssetRecord, "PERSISTENCE-SERVER-01")
 
         assert retrieved_asset is not None
         assert retrieved_asset.hostname == "PERSISTENCE-SERVER-01"
@@ -92,9 +88,11 @@ def test_get_nonexistent_asset(db_session):
 
     assert unknown_asset is None
 
+
 # =============================================================================
 # DATABASE CONSTRAINT TESTS
 # =============================================================================
+
 
 def test_duplicate_hostname_raises_integrity_error(db_session):
     """
@@ -162,6 +160,7 @@ def test_duplicate_insert_preserves_original_asset(db_session):
 # DATABASE UPDATE TESTS
 # =============================================================================
 
+
 def test_update_asset_criticality(db_session):
     """
     Verify that updating an asset's criticality persists in the database.
@@ -181,19 +180,18 @@ def test_update_asset_criticality(db_session):
     test_engine = db_session.get_bind()
 
     with Session(test_engine) as new_session:
-        updated_asset = new_session.get(
-            AssetRecord,
-            "UPDATE-SERVER-01"
-        )
+        updated_asset = new_session.get(AssetRecord, "UPDATE-SERVER-01")
 
         assert updated_asset is not None
         assert updated_asset.hostname == "UPDATE-SERVER-01"
         assert updated_asset.ip_address == "10.0.0.75"
         assert updated_asset.criticality == "critical"
 
+
 # =============================================================================
 # DATABASE DELETION TESTS
 # =============================================================================
+
 
 def test_delete_asset(db_session):
     """
@@ -226,6 +224,7 @@ def test_delete_asset(db_session):
 # VULNERABILITY DATABASE MODEL TESTS
 # =============================================================================
 
+
 def test_create_vulnerability_record(db_session):
     """
     Verify that a vulnerability record can be persisted in SQLite.
@@ -245,10 +244,7 @@ def test_create_vulnerability_record(db_session):
 
     assert retrieved_vulnerability is not None
     assert retrieved_vulnerability.cve_id == "CVE-2025-12345"
-    assert (
-        retrieved_vulnerability.description
-        == "Remote code execution vulnerability"
-    )
+    assert retrieved_vulnerability.description == "Remote code execution vulnerability"
     assert retrieved_vulnerability.severity == "critical"
 
 
@@ -308,7 +304,6 @@ def test_duplicate_cve_preserves_original_vulnerability(db_session):
 
         duplicate_session.rollback()
 
-
     # Verify the original vulnerability remains unchanged.
     with Session(test_engine) as verification_session:
         original_vulnerability = verification_session.get(
@@ -317,10 +312,7 @@ def test_duplicate_cve_preserves_original_vulnerability(db_session):
         )
 
         assert original_vulnerability is not None
-        assert (
-            original_vulnerability.description
-            == "Original security vulnerability"
-        )
+        assert original_vulnerability.description == "Original security vulnerability"
         assert original_vulnerability.severity == "medium"
 
 
@@ -339,15 +331,12 @@ def test_vulnerability_persists_across_sessions(db_session):
     test_engine = db_session.get_bind()
 
     with Session(test_engine) as new_session:
-        retrieved_vulnerability = new_session.get(
-            VulnerabilityRecord, "CVE-2025-77777"
-        )
+        retrieved_vulnerability = new_session.get(VulnerabilityRecord, "CVE-2025-77777")
 
         assert retrieved_vulnerability is not None
         assert retrieved_vulnerability.cve_id == "CVE-2025-77777"
         assert (
-            retrieved_vulnerability.description
-            == "Privilege escalation vulnerability"
+            retrieved_vulnerability.description == "Privilege escalation vulnerability"
         )
         assert retrieved_vulnerability.severity == "high"
 
@@ -356,9 +345,7 @@ def test_get_nonexistent_vulnerability(db_session):
     """
     Verify that retrieving an unknown CVE identifier returns None.
     """
-    unknown_vulnerability = db_session.get(
-        VulnerabilityRecord, "CVE-2025-00000"
-    )
+    unknown_vulnerability = db_session.get(VulnerabilityRecord, "CVE-2025-00000")
 
     assert unknown_vulnerability is None
 
@@ -376,9 +363,7 @@ def test_update_vulnerability_severity(db_session):
     db_session.add(vulnerability)
     db_session.commit()
 
-    retrieved_vulnerability = db_session.get(
-        VulnerabilityRecord, "CVE-2025-66666"
-    )
+    retrieved_vulnerability = db_session.get(VulnerabilityRecord, "CVE-2025-66666")
     assert retrieved_vulnerability is not None
 
     retrieved_vulnerability.severity = "critical"
@@ -412,9 +397,7 @@ def test_delete_vulnerability(db_session):
     db_session.add(vulnerability)
     db_session.commit()
 
-    retrieved_vulnerability = db_session.get(
-        VulnerabilityRecord, "CVE-2025-55555"
-    )
+    retrieved_vulnerability = db_session.get(VulnerabilityRecord, "CVE-2025-55555")
     assert retrieved_vulnerability is not None
 
     db_session.delete(retrieved_vulnerability)
@@ -453,7 +436,6 @@ def test_application_engine_enables_foreign_keys() -> None:
     confirm that SQLite reports foreign-key enforcement as enabled.
     """
     with engine.connect() as connection:
-
         assert connection.execute(text("PRAGMA foreign_keys")).scalar_one() == 1
 
 

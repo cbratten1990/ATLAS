@@ -1,3 +1,4 @@
+
 # =============================================================================
 # ATLAS - Git Ignore Configuration
 # =============================================================================
@@ -13,17 +14,31 @@ venv/
 # Testing and coverage
 .pytest_cache/
 .coverage
+.coverage.*
 htmlcov/
+
+# Static analysis and linting caches
+.mypy_cache/
+.ruff_cache/
 
 # Python build artifacts
 build/
 dist/
 *.egg-info/
 
-# Local databases
+# Local databases and SQLite sidecar files
 *.db
+*.db-journal
+*.db-wal
+*.db-shm
 *.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
 *.sqlite3
+*.sqlite3-journal
+*.sqlite3-wal
+*.sqlite3-shm
 
 # Environment variables and secrets
 .env
@@ -41,10 +56,12 @@ Thumbs.db
 # React frontend dependencies and build files
 node_modules/
 frontend/dist/
+frontend/dist-ssr/
 frontend/build/
 frontend/coverage/
 
 # Frontend logs
 npm-debug.log*
 yarn-debug.log*
+yarn-error.log*
 pnpm-debug.log*

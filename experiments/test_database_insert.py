@@ -18,7 +18,6 @@ asset = AssetRecord(
 
 # Open a database session.
 with Session(engine) as session:
-
     # Stage the new asset for insertion.
     session.add(asset)
 

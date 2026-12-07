@@ -103,6 +103,7 @@ def create_vulnerability(
 # VULNERABILITY RETRIEVAL ENDPOINTS
 # =============================================================================
 
+
 # Retrieve all registered vulnerabilities from the ATLAS database.
 @router.get(
     "",
@@ -246,7 +247,7 @@ def delete_vulnerability(
 
     repository = VulnerabilityRepository(session=session)
     deleted = repository.delete_vulnerability(cve_id)
-    
+
     if not deleted:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

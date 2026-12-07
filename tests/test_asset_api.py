@@ -109,9 +109,7 @@ def test_create_duplicate_asset_returns_409(
 
     assert first_response.status_code == 201
     assert duplicate_response.status_code == 409
-    assert duplicate_response.json() == {
-        "detail": "Asset 'API-WEB-01' already exists."
-    }
+    assert duplicate_response.json() == {"detail": "Asset 'API-WEB-01' already exists."}
 
     stored_asset = db_session.get(AssetRecord, "API-WEB-01")
 
@@ -149,7 +147,7 @@ def test_create_asset_rejects_blank_hostname(
         "criticality": "HIGH",
     }
     response = api_client.post(
-        "/assets", 
+        "/assets",
         json=asset_payload,
     )
 
@@ -182,6 +180,7 @@ def test_list_assets_returns_empty_list(
 # =============================================================================
 # ASSET INVENTORY FILTERING API TESTS
 # =============================================================================
+
 
 # Verify that the asset API filters records by criticality.
 def test_list_assets_filters_by_criticality(
@@ -220,16 +219,10 @@ def test_list_assets_filters_by_criticality(
 
     assert len(response_data) == 2
 
-    actual_hostnames = [
-        asset["hostname"]
-        for asset in response_data
-    ]
+    actual_hostnames = [asset["hostname"] for asset in response_data]
     assert actual_hostnames == ["DB-01", "WEB-01"]
 
-    actual_criticalities = [
-        asset["criticality"]
-        for asset in response_data
-    ]
+    actual_criticalities = [asset["criticality"] for asset in response_data]
     assert actual_criticalities == ["HIGH", "HIGH"]
 
 
@@ -280,7 +273,7 @@ def test_list_assets_filter_rejects_invalid_criticality(
 
     assert invalid_response.status_code == 422
     assert "detail" in invalid_response.json()
-    
+
 
 # =============================================================================
 # ASSET RETRIEVAL API TESTS
@@ -349,7 +342,8 @@ def test_get_asset_vulnerabilities_success(
     }
     asset_create_response = api_client.post("/assets", json=asset_payload)
     vulnerability_create_response = api_client.post(
-        "/vulnerabilities", json=vulnerability_payload,
+        "/vulnerabilities",
+        json=vulnerability_payload,
     )
 
     assert asset_create_response.status_code == 201
@@ -427,9 +421,7 @@ def test_get_asset_vulnerabilities_missing(
     )
 
     assert asset_response.status_code == 404
-    assert asset_response.json() == {
-        "detail": "Asset 'MISSING-SERVER' does not exist."
-    }
+    assert asset_response.json() == {"detail": "Asset 'MISSING-SERVER' does not exist."}
 
 
 # Verify that the API returns all vulnerabilities assigned to an asset.
@@ -467,10 +459,12 @@ def test_get_asset_vulnerabilities_multiple(
     }
     asset_response = api_client.post("/assets", json=asset_payload)
     vulnerability_1_response = api_client.post(
-        "/vulnerabilities", json=vulnerability_1_payload,
+        "/vulnerabilities",
+        json=vulnerability_1_payload,
     )
     vulnerability_2_response = api_client.post(
-        "/vulnerabilities", json=vulnerability_2_payload,
+        "/vulnerabilities",
+        json=vulnerability_2_payload,
     )
 
     assert asset_response.status_code == 201
@@ -498,8 +492,7 @@ def test_get_asset_vulnerabilities_multiple(
     assert len(data["vulnerabilities"]) == 2
 
     returned_cve_ids = {
-        vulnerability["cve_id"]
-        for vulnerability in data["vulnerabilities"]
+        vulnerability["cve_id"] for vulnerability in data["vulnerabilities"]
     }
     assert returned_cve_ids == {
         "CVE-2026-11111",
@@ -515,18 +508,12 @@ def test_get_asset_vulnerabilities_multiple(
         returned_vulnerabilities["CVE-2026-11111"]["description"]
         == "First test vulnerability"
     )
-    assert (
-        returned_vulnerabilities["CVE-2026-11111"]["severity"]
-        == "HIGH"
-    )
+    assert returned_vulnerabilities["CVE-2026-11111"]["severity"] == "HIGH"
     assert (
         returned_vulnerabilities["CVE-2026-22222"]["description"]
         == "Second test vulnerability"
     )
-    assert (
-        returned_vulnerabilities["CVE-2026-22222"]["severity"]
-        == "MEDIUM"
-    )
+    assert returned_vulnerabilities["CVE-2026-22222"]["severity"] == "MEDIUM"
 
 
 # Verify that multiple assets can retrieve a shared vulnerability.
@@ -562,7 +549,8 @@ def test_get_shared_vulnerability_across_assets(
     asset_1_response = api_client.post("/assets", json=asset_1_payload)
     asset_2_response = api_client.post("/assets", json=asset_2_payload)
     vulnerability_response = api_client.post(
-        "/vulnerabilities", json=vulnerability_payload,
+        "/vulnerabilities",
+        json=vulnerability_payload,
     )
 
     assert asset_1_response.status_code == 201

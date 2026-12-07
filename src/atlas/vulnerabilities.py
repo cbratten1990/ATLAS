@@ -65,7 +65,6 @@ class VulnerabilityRegistry:
         """
         self.associations: set[tuple[str, str]] = set()
 
-
     def register_association(self, association: AssetVulnerability) -> None:
         """
         Register an asset-vulnerability relationship in ATLAS.
@@ -76,7 +75,6 @@ class VulnerabilityRegistry:
         cve_id = association.cve_id
         hostname = association.hostname
         self.associations.add((hostname, cve_id))
-
 
     def get_vulnerabilities_for_asset(self, hostname: str) -> set[str]:
         """
@@ -91,7 +89,6 @@ class VulnerabilityRegistry:
             for asset_hostname, cve_id in self.associations
             if asset_hostname == hostname
         }
-
 
     def get_assets_for_vulnerability(self, cve_id: str) -> set[str]:
         """

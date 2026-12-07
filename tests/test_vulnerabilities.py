@@ -5,6 +5,7 @@ Verify vulnerability model creation, field validation,
 severity classification, and serialization behavior
 to ensure reliable handling of security vulnerability data.
 """
+
 import pytest
 from pydantic import ValidationError
 
@@ -18,6 +19,7 @@ from atlas.vulnerabilities import (
 # FIXTURES
 # =========================================
 
+
 @pytest.fixture
 def populated_vulnerability_registry():
     """
@@ -30,21 +32,21 @@ def populated_vulnerability_registry():
     associations = [
         ("WEB-SERVER-01", "CVE-2025-12345"),
         ("WEB-SERVER-01", "CVE-2025-12349"),
-        ("DB-SERVER-01", "CVE-2025-12350")
+        ("DB-SERVER-01", "CVE-2025-12350"),
     ]
 
     for hostname, cve_id in associations:
         registry.register_association(
-            AssetVulnerability(
-                hostname=hostname,
-                cve_id=cve_id
-            )
+            AssetVulnerability(hostname=hostname, cve_id=cve_id)
         )
 
     return registry
+
+
 # =========================================
 # TESTING VULNERABILITY CLASS
 # =========================================
+
 
 def test_create_valid_vulnerability():
     """
@@ -94,7 +96,7 @@ def test_accept_valid_vulnerability_severities(severity):
         cve_id="CVE-2025-12349",
         description="SQL-injection vulnerability",
         severity=severity,
-    )    
+    )
 
     assert vulnerability.severity == severity
 
@@ -144,9 +146,11 @@ def test_reject_empty_vulnerability_descriptions(invalid_description):
     errors = exc_info.value.errors()
     assert errors[0]["loc"] == ("description",)
 
+
 # =========================================
 # TESTING AssetVulnerability CLASS
 # =========================================
+
 
 def test_create_asset_vulnerability_association():
     """
@@ -163,9 +167,11 @@ def test_create_asset_vulnerability_association():
     assert asset_vulnerability.hostname == "WEB-SERVER-01"
     assert asset_vulnerability.cve_id == "CVE-2025-12345"
 
+
 # =========================================
 # TESTING VulnerabilityRegistry CLASS
 # =========================================
+
 
 def test_register_asset_vulnerability_association():
     """
