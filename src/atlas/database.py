@@ -23,6 +23,10 @@ Tables:
         vulnerabilities through a composite primary key consisting
         of hostname and CVE identifier.
 
+Functions:
+    initialize_database: Create missing database tables using
+        a supplied SQLAlchemy engine.
+
 Constants:
     DATABASE_URL: SQLite connection string for the ATLAS database.
 
@@ -186,3 +190,32 @@ def enable_sqlite_foreign_keys(
         cursor.execute("PRAGMA foreign_keys=ON")
     finally:
         cursor.close()
+
+
+# =============================================================================
+# DATABASE INITIALIZATION
+# =============================================================================
+
+
+# Initialize missing database tables using the supplied SQLAlchemy engine.
+def initialize_database(database_engine: Engine) -> None:
+    """
+    Initialize the database tables required by ATLAS.
+
+    Create any missing tables defined by the application's SQLAlchemy
+    ORM metadata without deleting or recreating existing tables.
+
+    This operation can be performed repeatedly without removing
+    existing asset records, vulnerability records, or associations.
+
+    Args:
+        database_engine: SQLAlchemy engine connected to the database
+            requiring initialization.
+
+    Raises:
+        SQLAlchemyError: If database connectivity or table creation fails.
+
+    Returns:
+        None.
+    """
+    Base.metadata.create_all(bind=database_engine, checkfirst=True)

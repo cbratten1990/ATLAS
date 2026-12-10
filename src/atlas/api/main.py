@@ -12,6 +12,8 @@ Responsibilities:
     - Register cybersecurity risk assessment and reporting endpoints.
     - Provide application health monitoring.
     - Expose the application entry point for the ASGI web server.
+    - Initialize required database tables during application startup.
+    - Release database engine resources during application shutdown.
 
 Security considerations:
     - Cross-origin browser access is restricted to approved local
@@ -23,12 +25,50 @@ Security considerations:
       additional security controls.
 """
 
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from atlas.api.routes.assets import router as asset_router
 from atlas.api.routes.risk import router as risk_router
 from atlas.api.routes.vulnerabilities import router as vulnerability_router
+from atlas.database import engine, initialize_database
+
+# =============================================================================
+# APPLICATION LIFECYCLE
+# =============================================================================
+
+
+# Manage database initialization and resource cleanup.
+@asynccontextmanager
+async def lifespan(application: FastAPI) -> AsyncGenerator[None, None]:
+    """
+    Manage startup and shutdown operations for the ATLAS API.
+
+    Initialize required database tables before the application
+    begins accepting HTTP requests.
+
+    Release pooled database connections when the application
+    shuts down or database initialization fails.
+
+    Args:
+        application: FastAPI application associated with the
+            current lifecycle.
+
+    Yields:
+        None: Control to the running FastAPI application.
+
+    Raises:
+        SQLAlchemyError: If database initialization fails.
+    """
+    try:
+        initialize_database(engine)
+        yield
+    finally:
+        engine.dispose()
+
 
 # =============================================================================
 # APPLICATION CONFIGURATION
@@ -42,6 +82,7 @@ app: FastAPI = FastAPI(
         "and security risk assessment API."
     ),
     version="0.1.0",
+    lifespan=lifespan,
 )
 
 # =============================================================================

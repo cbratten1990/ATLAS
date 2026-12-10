@@ -27,7 +27,7 @@ from sqlalchemy.pool import ConnectionPoolEntry
 
 from atlas.api.dependencies import get_db_session
 from atlas.api.main import app
-from atlas.database import Base
+from atlas.database import initialize_database
 
 # =============================================================================
 # DATABASE TEST FIXTURES
@@ -83,7 +83,7 @@ def db_session(tmp_path: Path) -> Generator[Session, None, None]:
             cursor.close()
 
     try:
-        Base.metadata.create_all(test_engine)
+        initialize_database(test_engine)
 
         with Session(test_engine) as session:
             yield session
@@ -101,22 +101,33 @@ def db_session(tmp_path: Path) -> Generator[Session, None, None]:
 @pytest.fixture
 def api_client(
     db_session: Session,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> Generator[TestClient, None, None]:
     """
     Provide a FastAPI TestClient backed by the pytest database session.
 
-    Override the application's database dependency so that API requests
-    use the isolated test database instead of the development database.
+    Override the application's database dependency and lifecycle
+    engine so that API requests and startup operations use the
+    isolated test database instead of the development database.
 
     Yield the configured client for each test and remove the dependency
     override afterward to prevent configuration leakage between tests.
 
     Args:
         db_session: Isolated SQLAlchemy database session.
+        monkeypatch: Pytest fixture used to temporarily replace
+            the application lifecycle database engine.
 
     Yields:
         A configured FastAPI test client.
     """
+    # Retrieve the isolated database engine from the pytest session.
+    test_engine = db_session.get_bind()
+
+    assert isinstance(test_engine, Engine)
+
+    # Redirect application lifecycle operations to the test database.
+    monkeypatch.setattr("atlas.api.main.engine", test_engine)
 
     # Supply the existing pytest database session to API endpoints.
     def override_get_db_session() -> Generator[Session, None, None]:

@@ -14,7 +14,7 @@ This utility is intended for local development only.
 
 from sqlalchemy.orm import Session
 
-from atlas.database import AssetRecord, Base, engine
+from atlas.database import AssetRecord, engine, initialize_database
 from atlas.repositories import AssetRepository
 
 # =============================================================================
@@ -29,7 +29,7 @@ def seed_assets() -> None:
 
     Preserve existing records when the sample hostname is already present.
     """
-    Base.metadata.create_all(engine)
+    initialize_database(engine)
 
     with Session(engine) as session:
         repository = AssetRepository(session)
