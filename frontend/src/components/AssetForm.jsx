@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { buildApiUrl } from "../config/api.js";
 
 /* ========================================
    TYPE DEFINITIONS
@@ -27,7 +28,7 @@ import { useState } from "react";
 
 // Define the backend endpoint used to register assets.
 /** @type {string} */
-const ASSETS_API_URL = "http://127.0.0.1:8000/assets";
+const ASSETS_API_URL = buildApiUrl("/assets");
 
 /* ========================================
    ERROR HANDLING HELPERS

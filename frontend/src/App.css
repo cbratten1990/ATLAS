@@ -1695,3 +1695,65 @@ p {
   opacity: 0.6;
   cursor: not-allowed;
 }
+
+/* ========================================
+   DATA RETRIEVAL STATUS
+   ======================================== */
+
+.data-status {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  margin-bottom: 20px;
+  border: 1px solid;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.data-status-loading {
+  background-color: rgba(30, 64, 175, 0.12);
+  border-color: #1e40af;
+  color: #93c5fd;
+}
+
+.data-status-spinner {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  border: 2px solid rgba(147, 197, 253, 0.25);
+  border-top-color: #93c5fd;
+  border-radius: 50%;
+  animation: data-status-spin 0.8s linear infinite;
+}
+
+@keyframes data-status-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.data-status-error {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  background-color: rgba(127, 29, 29, 0.15);
+  border-color: #991b1b;
+  color: #fca5a5;
+}
+
+.data-status-error-heading {
+  font-weight: 600;
+}
+
+.data-status-error-message {
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .data-status-spinner {
+    animation: none;
+  }
+}

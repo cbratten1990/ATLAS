@@ -25,6 +25,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from atlas.api.dependencies import get_db_session
+from atlas.api.parameters import CveIdPath
 from atlas.api.schemas import (
     VulnerabilityCreate,
     VulnerabilityResponse,
@@ -149,7 +150,7 @@ def list_vulnerabilities(
     response_model=VulnerabilityResponse,
 )
 def get_vulnerability(
-    cve_id: str,
+    cve_id: CveIdPath,
     session: DatabaseSession,
 ) -> VulnerabilityResponse:
     """
@@ -186,7 +187,7 @@ def get_vulnerability(
     response_model=VulnerabilityResponse,
 )
 def update_vulnerability_severity(
-    cve_id: str,
+    cve_id: CveIdPath,
     update_data: VulnerabilitySeverityUpdate,
     session: DatabaseSession,
 ) -> VulnerabilityResponse:
@@ -229,7 +230,7 @@ def update_vulnerability_severity(
     status_code=status.HTTP_204_NO_CONTENT,
 )
 def delete_vulnerability(
-    cve_id: str,
+    cve_id: CveIdPath,
     session: DatabaseSession,
 ) -> None:
     """

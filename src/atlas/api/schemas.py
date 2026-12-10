@@ -6,18 +6,43 @@ HTTP requests and serialize outgoing API responses.
 
 Responsibilities:
     - Define asset request and response models.
-    - Validate API-facing asset data.
-    - Support conversion from SQLAlchemy ORM records.
+    - Define vulnerability request and response models.
+    - Define asset-vulnerability association response models.
+    - Validate and normalize API-facing input.
+    - Enforce application-level input length restrictions.
+    - Reject unexpected fields in request payloads.
+    - Support serialization from SQLAlchemy ORM records.
 
-Future functionality:
-    - Vulnerability request and response schemas.
-    - Asset-vulnerability association schemas.
-    - Risk assessment response schemas.
+Security considerations:
+    - Request schemas enforce supported classification values.
+    - String length restrictions limit oversized field values.
+    - Unexpected request fields are explicitly rejected.
+    - Response schemas expose only explicitly declared fields.
+    - Schema validation does not replace authentication,
+      authorization, or database integrity constraints.
 """
 
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, IPvAnyAddress, StringConstraints
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    IPvAnyAddress,
+    StringConstraints,
+    field_validator,
+)
+
+# =============================================================================
+# INPUT VALIDATION CONSTANTS
+# =============================================================================
+
+MAX_HOSTNAME_LENGTH: int = 253
+MAX_CVE_ID_LENGTH: int = 32
+MAX_VULNERABILITY_DESCRIPTION_LENGTH: int = 4096
+
+CVE_ID_PATTERN: str = r"^CVE-[0-9]{4}-[0-9]{4,}$"
+
 
 # =============================================================================
 # ASSET CREATION SCHEMAS
@@ -29,8 +54,11 @@ class AssetCreate(BaseModel):
     """
     Validate asset information submitted through the ATLAS API.
 
-    Require a nonempty hostname, a valid IP address, and a
-    supported asset criticality classification.
+    Require a nonempty hostname, a valid IPv4 or IPv6 address,
+    and a supported asset criticality classification.
+
+    Normalize surrounding hostname whitespace, enforce hostname
+    length restrictions, and reject unexpected request fields.
     """
 
     hostname: Annotated[
@@ -38,10 +66,40 @@ class AssetCreate(BaseModel):
         StringConstraints(
             strip_whitespace=True,
             min_length=1,
+            max_length=MAX_HOSTNAME_LENGTH,
         ),
     ]
     ip_address: IPvAnyAddress
     criticality: Literal["LOW", "MEDIUM", "HIGH", "CRITICAL"]
+
+    model_config = ConfigDict(extra="forbid")
+
+    # Require textual IP addresses before Pydantic performs type conversion.
+    @field_validator("ip_address", mode="before")
+    @classmethod
+    def validate_ip_address_input(cls, value: object) -> str:
+        """
+        Validate the raw input type of an asset IP address.
+
+        Require clients to provide IP addresses as strings before
+        Pydantic performs IPv4 or IPv6 address validation.
+
+        Prevent implicit conversion of integers, booleans, and other
+        unsupported input types into IP address objects.
+
+        Args:
+            value: Raw IP address input supplied by the client.
+
+        Returns:
+            str: Original textual IP address input.
+
+        Raises:
+            ValueError: If the supplied input is not a string.
+        """
+        if not isinstance(value, str):
+            raise ValueError("IP address must be provided as a string.")
+
+        return value
 
 
 # =============================================================================
@@ -53,6 +111,9 @@ class AssetCreate(BaseModel):
 class AssetResponse(BaseModel):
     """
     Represent an asset returned by the ATLAS Security API.
+
+    Expose the asset hostname, IP address, and criticality
+    classification to API clients.
 
     Support validation from SQLAlchemy ORM attributes.
     """
@@ -77,11 +138,12 @@ class AssetCriticalityUpdate(BaseModel):
     Restrict criticality values to the supported ATLAS classifications:
     LOW, MEDIUM, HIGH, and CRITICAL.
 
-    This schema is used by the asset update endpoint to validate
-    incoming HTTP request bodies before modifying database records.
+    Reject unexpected request fields before modifying database records.
     """
 
     criticality: Literal["LOW", "MEDIUM", "HIGH", "CRITICAL"]
+
+    model_config = ConfigDict(extra="forbid")
 
 
 # =============================================================================
@@ -118,23 +180,34 @@ class VulnerabilityCreate(BaseModel):
     """
     Validate the information required to register a new vulnerability.
 
-    Require a nonempty CVE identifier and vulnerability description.
+    Require a structurally valid CVE identifier and a nonempty
+    vulnerability description.
+
+    Normalize surrounding description whitespace, enforce string
+    length restrictions, and reject unexpected request fields.
+
     Restrict severity to the supported ATLAS classifications:
     LOW, MEDIUM, HIGH, and CRITICAL.
 
-    This schema is used by the vulnerability creation endpoint
-    to validate incoming HTTP request bodies before database storage.
+    CVE identifier validation verifies structural formatting but
+    does not verify existence in an external vulnerability database.
     """
 
-    cve_id: str = Field(pattern=r"^CVE-\d{4}-\d{4,}$")
+    cve_id: str = Field(
+        pattern=CVE_ID_PATTERN,
+        max_length=MAX_CVE_ID_LENGTH,
+    )
     description: Annotated[
         str,
         StringConstraints(
             strip_whitespace=True,
             min_length=1,
+            max_length=MAX_VULNERABILITY_DESCRIPTION_LENGTH,
         ),
     ]
     severity: Literal["LOW", "MEDIUM", "HIGH", "CRITICAL"]
+
+    model_config = ConfigDict(extra="forbid")
 
 
 # =============================================================================
@@ -152,11 +225,13 @@ class VulnerabilitySeverityUpdate(BaseModel):
     Restrict severity values to the supported ATLAS classifications:
     LOW, MEDIUM, HIGH, and CRITICAL.
 
-    This schema ensures that invalid severity values are rejected
-    before the vulnerability repository modifies database records.
+    Reject unexpected request fields before the vulnerability
+    repository modifies database records.
     """
 
     severity: Literal["LOW", "MEDIUM", "HIGH", "CRITICAL"]
+
+    model_config = ConfigDict(extra="forbid")
 
 
 # =============================================================================

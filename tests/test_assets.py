@@ -18,8 +18,9 @@ from atlas.assets import Asset, AssetInventory
 # ======================================
 
 
+# Provide a valid sample asset for ATLAS model tests.
 @pytest.fixture
-def sample_asset():
+def sample_asset() -> Asset:
     """
     Provide a valid sample asset for ATLAS model tests.
 
@@ -28,13 +29,14 @@ def sample_asset():
     """
     return Asset(
         hostname="WEB-SERVER-01",
-        ip_address="192.168.1.10",
+        ip_address="192.168.1.10",  # type: ignore[arg-type]
         criticality="high",
     )
 
 
+# Provide a fresh, empty ATLAS asset inventory for testing.
 @pytest.fixture
-def empty_inventory():
+def empty_inventory() -> AssetInventory:
     """
     Provide a fresh, empty ATLAS asset inventory for testing.
 
@@ -44,8 +46,12 @@ def empty_inventory():
     return AssetInventory()
 
 
+# Provide an ATLAS inventory containing four organizational assets.
 @pytest.fixture
-def populated_inventory(empty_inventory, sample_asset):
+def populated_inventory(
+    empty_inventory: AssetInventory,
+    sample_asset: Asset,
+) -> AssetInventory:
     """
     Provide an ATLAS inventory containing four organizational assets.
 
@@ -53,19 +59,19 @@ def populated_inventory(empty_inventory, sample_asset):
     low, medium, high, and critical business criticality
     levels for use in inventory management tests.
     """
-    db_server = Asset(
+    db_server: Asset = Asset(
         hostname="DB-SERVER-01",
-        ip_address="192.168.1.20",
+        ip_address="192.168.1.20",  # type: ignore[arg-type]
         criticality="critical",
     )
-    workstation = Asset(
+    workstation: Asset = Asset(
         hostname="WORKSTATION-01",
-        ip_address="192.168.1.30",
+        ip_address="192.168.1.30",  # type: ignore[arg-type]
         criticality="low",
     )
-    file_server = Asset(
+    file_server: Asset = Asset(
         hostname="FILE-SERVER-01",
-        ip_address="192.168.1.40",
+        ip_address="192.168.1.40",  # type: ignore[arg-type]
         criticality="medium",
     )
     empty_inventory.add_asset(sample_asset)
@@ -81,7 +87,8 @@ def populated_inventory(empty_inventory, sample_asset):
 # ===========================================
 
 
-def test_valid_asset_creation(sample_asset):
+# Verify that the sample asset fixture provides a valid Asset instance.
+def test_valid_asset_creation(sample_asset: Asset) -> None:
     """
     Verify that the sample asset fixture provides a valid Asset instance.
 
@@ -94,7 +101,8 @@ def test_valid_asset_creation(sample_asset):
     assert str(sample_asset.ip_address) == "192.168.1.10"
 
 
-def test_invalid_ip_address():
+# Verify that ATLAS rejects assets with invalid IPv4 addresses.
+def test_invalid_ip_address() -> None:
     """
     Verify that ATLAS rejects assets with invalid IPv4 addresses.
 
@@ -105,7 +113,7 @@ def test_invalid_ip_address():
     with pytest.raises(ValidationError) as exc_info:
         Asset(
             hostname="INVALID-SERVER",
-            ip_address="999.999.999.999",
+            ip_address="999.999.999.999",  # type: ignore[arg-type]
             criticality="high",
         )
 
@@ -115,7 +123,8 @@ def test_invalid_ip_address():
     assert errors[0]["type"] == "ip_any_address"
 
 
-def test_missing_hostname():
+# Verify that ATLAS rejects assets missing a required hostname.
+def test_missing_hostname() -> None:
     """
     Verify that ATLAS rejects assets missing a required hostname.
 
@@ -124,8 +133,8 @@ def test_missing_hostname():
     and classified as a missing field error.
     """
     with pytest.raises(ValidationError) as exc_info:
-        Asset(
-            ip_address="192.168.1.10",
+        Asset(  # type: ignore[call-arg]
+            ip_address="192.168.1.10",  # type: ignore[arg-type]
             criticality="high",
         )
 
@@ -135,11 +144,12 @@ def test_missing_hostname():
     assert errors[0]["type"] == "missing"
 
 
+# Verify that ATLAS rejects empty and whitespace-only hostnames.
 @pytest.mark.parametrize(
     "hostname",
     ["", "   "],
 )
-def test_invalid_hostname(hostname):
+def test_invalid_hostname(hostname: str) -> None:
     """
     Verify that ATLAS rejects empty and whitespace-only hostnames.
 
@@ -150,7 +160,7 @@ def test_invalid_hostname(hostname):
     with pytest.raises(ValidationError) as exc_info:
         Asset(
             hostname=hostname,
-            ip_address="192.168.1.10",
+            ip_address="192.168.1.10",  # type: ignore[arg-type]
             criticality="high",
         )
 
@@ -160,23 +170,25 @@ def test_invalid_hostname(hostname):
     assert errors[0]["type"] == "string_too_short"
 
 
-def test_hostname_whitespace_normalization():
+# Verify that ATLAS removes surrounding hostname whitespace.
+def test_hostname_whitespace_normalization() -> None:
     """
     Verify that ATLAS removes surrounding hostname whitespace.
 
     Confirm that leading and trailing spaces are stripped while
     preserving the valid hostname during asset creation.
     """
-    server_1 = Asset(
+    server_1: Asset = Asset(
         hostname="   DATABASE-01   ",
-        ip_address="192.168.1.30",
+        ip_address="192.168.1.30",  # type: ignore[arg-type]
         criticality="critical",
     )
 
     assert server_1.hostname == "DATABASE-01"
 
 
-def test_fixture_asset_modification(sample_asset):
+# Verify that a fixture-provided asset can be modified independently.
+def test_fixture_asset_modification(sample_asset: Asset) -> None:
     """
     Verify that a fixture-provided asset can be modified independently.
 
@@ -188,7 +200,8 @@ def test_fixture_asset_modification(sample_asset):
     assert sample_asset.criticality == "critical"
 
 
-def test_fixture_asset_isolation(sample_asset):
+# Verify that each test receives an independent sample asset.
+def test_fixture_asset_isolation(sample_asset: Asset) -> None:
     """
     Verify that each test receives an independent sample asset.
 
@@ -198,16 +211,17 @@ def test_fixture_asset_isolation(sample_asset):
     assert sample_asset.criticality == "high"
 
 
-def test_fixture_creates_independent_objects(sample_asset):
+# Verify that separately constructed assets are independent objects.
+def test_fixture_creates_independent_objects(sample_asset: Asset) -> None:
     """
     Verify that separately constructed assets are independent objects.
 
     Confirm that the fixture-provided asset and a newly created Asset
     have matching hostname values but distinct object identities.
     """
-    server_1 = Asset(
+    server_1: Asset = Asset(
         hostname="WEB-SERVER-01",
-        ip_address="192.168.1.10",
+        ip_address="192.168.1.10",  # type: ignore[arg-type]
         criticality="high",
     )
 
@@ -216,11 +230,12 @@ def test_fixture_creates_independent_objects(sample_asset):
     assert server_1 == sample_asset
 
 
+# Verify that ATLAS rejects unsupported asset criticality values.
 @pytest.mark.parametrize(
     "criticality",
     ["banana", "HIGH", ""],
 )
-def test_invalid_criticality(criticality):
+def test_invalid_criticality(criticality: str) -> None:
     """
     Verify that ATLAS rejects unsupported asset criticality values.
 
@@ -231,8 +246,8 @@ def test_invalid_criticality(criticality):
     with pytest.raises(ValidationError) as exc_info:
         Asset(
             hostname="DATABASE-01",
-            ip_address="192.168.1.30",
-            criticality=criticality,
+            ip_address="192.168.1.30",  # type: ignore[arg-type]
+            criticality=criticality,  # type: ignore[arg-type]
         )
 
     errors = exc_info.value.errors()
@@ -241,27 +256,31 @@ def test_invalid_criticality(criticality):
     assert errors[0]["type"] == "literal_error"
 
 
+# Verify that ATLAS accepts all supported asset criticality levels.
 @pytest.mark.parametrize(
     "criticality",
     ["low", "medium", "high", "critical"],
 )
-def test_valid_criticality_levels(criticality):
+def test_valid_criticality_levels(
+    criticality: str,
+) -> None:
     """
     Verify that ATLAS accepts all supported asset criticality levels.
 
     Confirm that each permitted criticality value is preserved
     when constructing a valid organizational asset.
     """
-    server_1 = Asset(
+    server_1: Asset = Asset(
         hostname="DATABASE-01",
-        ip_address="192.168.1.30",
-        criticality=criticality,
+        ip_address="192.168.1.30",  # type: ignore[arg-type]
+        criticality=criticality,  # type: ignore[arg-type]
     )
 
     assert server_1.criticality == criticality
 
 
-def test_multiple_invalid_asset_fields():
+# Verify that ATLAS identifies multiple invalid asset fields.
+def test_multiple_invalid_asset_fields() -> None:
     """
     Verify that ATLAS identifies multiple invalid asset fields.
 
@@ -272,8 +291,8 @@ def test_multiple_invalid_asset_fields():
     with pytest.raises(ValidationError) as exc_info:
         Asset(
             hostname="",
-            ip_address="999.999.999.999",
-            criticality="banana",
+            ip_address="999.999.999.999",  # type: ignore[arg-type]
+            criticality="banana",  # type: ignore[arg-type]
         )
 
     errors = exc_info.value.errors()
@@ -293,7 +312,8 @@ def test_multiple_invalid_asset_fields():
     }
 
 
-def test_asset_model_dump(sample_asset):
+# Verify that ATLAS assets can be serialized into dictionaries.
+def test_asset_model_dump(sample_asset: Asset) -> None:
     """
     Verify that ATLAS assets can be serialized into dictionaries.
 
@@ -307,7 +327,8 @@ def test_asset_model_dump(sample_asset):
     assert asset_data["criticality"] == "high"
 
 
-def test_asset_model_dump_json_mode(sample_asset):
+# Verify that ATLAS assets support JSON-compatible serialization.
+def test_asset_model_dump_json_mode(sample_asset: Asset) -> None:
     """
     Verify that ATLAS assets support JSON-compatible serialization.
 
@@ -322,7 +343,8 @@ def test_asset_model_dump_json_mode(sample_asset):
     assert asset_data["criticality"] == "high"
 
 
-def test_asset_model_dump_json(sample_asset):
+# Verify that ATLAS assets serialize into valid JSON strings.
+def test_asset_model_dump_json(sample_asset: Asset) -> None:
     """
     Verify that ATLAS assets serialize into valid JSON strings.
 
@@ -330,7 +352,7 @@ def test_asset_model_dump_json(sample_asset):
     the expected asset information and that json.loads can
     deserialize it into a dictionary with matching field values.
     """
-    json_output = sample_asset.model_dump_json()
+    json_output: str = sample_asset.model_dump_json()
 
     assert isinstance(json_output, str)
     assert "WEB-SERVER-01" in json_output
@@ -344,7 +366,8 @@ def test_asset_model_dump_json(sample_asset):
     assert parsed_data["criticality"] == "high"
 
 
-def test_asset_json_round_trip(sample_asset):
+# Verify that ATLAS assets survive a JSON serialization round trip.
+def test_asset_json_round_trip(sample_asset: Asset) -> None:
     """
     Verify that ATLAS assets survive a JSON serialization round trip.
 
@@ -352,8 +375,8 @@ def test_asset_json_round_trip(sample_asset):
     that JSON reconstructs an equivalent Asset with the
     expected field types and values.
     """
-    json_output = sample_asset.model_dump_json()
-    restored_asset = Asset.model_validate_json(json_output)
+    json_output: str = sample_asset.model_dump_json()
+    restored_asset: Asset = Asset.model_validate_json(json_output)
 
     assert isinstance(restored_asset, Asset)
     assert isinstance(restored_asset.ip_address, IPv4Address)
@@ -361,7 +384,8 @@ def test_asset_json_round_trip(sample_asset):
     assert restored_asset is not sample_asset
 
 
-def test_invalid_asset_json():
+# Verify that ATLAS rejects invalid asset data supplied as JSON.
+def test_invalid_asset_json() -> None:
     """
     Verify that ATLAS rejects invalid asset data supplied as JSON.
 
@@ -369,7 +393,7 @@ def test_invalid_asset_json():
     ValidationError when a JSON asset contains an unsupported
     criticality value.
     """
-    json_data = (
+    json_data: str = (
         '{"hostname":"DATABASE-01","ip_address":"192.168.1.30","criticality":"banana"}'
     )
     with pytest.raises(ValidationError) as exc_info:
@@ -381,7 +405,8 @@ def test_invalid_asset_json():
     assert errors[0]["type"] == "literal_error"
 
 
-def test_malformed_asset_json():
+# Verify that ATLAS rejects malformed JSON asset input.
+def test_malformed_asset_json() -> None:
     """
     Verify that ATLAS rejects malformed JSON asset input.
 
@@ -389,7 +414,7 @@ def test_malformed_asset_json():
     ValidationError classified as json_invalid when the
     supplied JSON string contains invalid syntax.
     """
-    json_data = '{"hostname": "DATABASE-01",'
+    json_data: str = '{"hostname": "DATABASE-01",'
     with pytest.raises(ValidationError) as exc_info:
         Asset.model_validate_json(json_data)
 
@@ -398,7 +423,8 @@ def test_malformed_asset_json():
     assert errors[0]["type"] == "json_invalid"
 
 
-def test_asset_json_rejects_dictionary():
+# Verify that JSON validation rejects unsupported input types.
+def test_asset_json_rejects_dictionary() -> None:
     """
     Verify that JSON validation rejects unsupported input types.
 
@@ -412,14 +438,15 @@ def test_asset_json_rejects_dictionary():
         "criticality": "high",
     }
     with pytest.raises(ValidationError) as exc_info:
-        Asset.model_validate_json(asset_data)
+        Asset.model_validate_json(asset_data)  # type: ignore[arg-type]
 
     errors = exc_info.value.errors()
 
     assert errors[0]["type"] == "json_type"
 
 
-def test_asset_model_validate_dictionary():
+# Verify that ATLAS constructs valid assets from Python dictionaries.
+def test_asset_model_validate_dictionary() -> None:
     """
     Verify that ATLAS constructs valid assets from Python dictionaries.
 
@@ -432,7 +459,7 @@ def test_asset_model_validate_dictionary():
         "ip_address": "10.0.0.1",
         "criticality": "critical",
     }
-    validated_asset = Asset.model_validate(asset_data)
+    validated_asset: Asset = Asset.model_validate(asset_data)
 
     assert isinstance(validated_asset, Asset)
     assert validated_asset.hostname == "FIREWALL-01"
@@ -441,7 +468,8 @@ def test_asset_model_validate_dictionary():
     assert validated_asset.criticality == "critical"
 
 
-def test_asset_model_validate_invalid_dictionary():
+# Verify that ATLAS rejects invalid asset dictionaries.
+def test_asset_model_validate_invalid_dictionary() -> None:
     """
     Verify that ATLAS rejects invalid asset dictionaries.
 
@@ -468,7 +496,8 @@ def test_asset_model_validate_invalid_dictionary():
 # ===========================================
 
 
-def test_asset_inventory_initialization(empty_inventory):
+# Verify that ATLAS initializes an empty asset inventory.
+def test_asset_inventory_initialization(empty_inventory: AssetInventory) -> None:
     """
     Verify that ATLAS initializes an empty asset inventory.
 
@@ -480,15 +509,16 @@ def test_asset_inventory_initialization(empty_inventory):
     assert len(empty_inventory.assets) == 0
 
 
-def test_asset_inventory_independent_instances():
+# Verify that separate ATLAS inventories maintain independent storage.
+def test_asset_inventory_independent_instances() -> None:
     """
     Verify that separate ATLAS inventories maintain independent storage.
 
     Confirm that two AssetInventory instances have distinct
     asset dictionaries rather than sharing the same object.
     """
-    inventory_1 = AssetInventory()
-    inventory_2 = AssetInventory()
+    inventory_1: AssetInventory = AssetInventory()
+    inventory_2: AssetInventory = AssetInventory()
 
     assert inventory_1.assets == {}
     assert inventory_2.assets == {}
@@ -496,7 +526,8 @@ def test_asset_inventory_independent_instances():
     assert inventory_1.assets is not inventory_2.assets
 
 
-def test_add_asset_to_inventory(sample_asset):
+# Verify that ATLAS stores assets in its inventory.
+def test_add_asset_to_inventory(sample_asset: Asset) -> None:
     """
     Verify that ATLAS stores assets in its inventory.
 
@@ -504,7 +535,7 @@ def test_add_asset_to_inventory(sample_asset):
     its hostname as the dictionary key and preserves
     the original Asset object.
     """
-    inventory = AssetInventory()
+    inventory: AssetInventory = AssetInventory()
     inventory.add_asset(sample_asset)
 
     assert len(inventory.assets) == 1
@@ -512,7 +543,8 @@ def test_add_asset_to_inventory(sample_asset):
     assert inventory.assets["WEB-SERVER-01"] is sample_asset
 
 
-def test_add_multiple_assets_to_inventory(sample_asset):
+# Verify that ATLAS can store multiple organizational assets.
+def test_add_multiple_assets_to_inventory(sample_asset: Asset) -> None:
     """
     Verify that ATLAS can store multiple organizational assets.
 
@@ -520,10 +552,10 @@ def test_add_multiple_assets_to_inventory(sample_asset):
     creates separate inventory entries and preserves
     both original Asset instances.
     """
-    inventory = AssetInventory()
-    second_asset = Asset(
+    inventory: AssetInventory = AssetInventory()
+    second_asset: Asset = Asset(
         hostname="DATABASE-01",
-        ip_address="192.168.1.20",
+        ip_address="192.168.1.20",  # type: ignore[arg-type]
         criticality="critical",
     )
     inventory.add_asset(sample_asset)
@@ -536,7 +568,8 @@ def test_add_multiple_assets_to_inventory(sample_asset):
     assert inventory.assets["DATABASE-01"] is second_asset
 
 
-def test_add_duplicate_hostname_raises_value_error(sample_asset):
+# Verify that ATLAS rejects duplicate asset hostnames.
+def test_add_duplicate_hostname_raises_value_error(sample_asset: Asset) -> None:
     """
     Verify that ATLAS rejects duplicate asset hostnames.
 
@@ -544,10 +577,10 @@ def test_add_duplicate_hostname_raises_value_error(sample_asset):
     raises ValueError and preserves the original inventory
     entry without modifying its contents.
     """
-    inventory = AssetInventory()
-    replacement_asset = Asset(
+    inventory: AssetInventory = AssetInventory()
+    replacement_asset: Asset = Asset(
         hostname="WEB-SERVER-01",
-        ip_address="192.168.1.99",
+        ip_address="192.168.1.99",  # type: ignore[arg-type]
         criticality="critical",
     )
     inventory.add_asset(sample_asset)
@@ -561,7 +594,11 @@ def test_add_duplicate_hostname_raises_value_error(sample_asset):
     assert "WEB-SERVER-01" in str(exc_info.value)
 
 
-def test_get_existing_asset(sample_asset, empty_inventory):
+# Verify that ATLAS retrieves an existing asset by hostname.
+def test_get_existing_asset(
+    sample_asset: Asset,
+    empty_inventory: AssetInventory,
+) -> None:
     """
     Verify that ATLAS retrieves an existing asset by hostname.
 
@@ -569,14 +606,15 @@ def test_get_existing_asset(sample_asset, empty_inventory):
     instance associated with the requested hostname.
     """
     empty_inventory.add_asset(sample_asset)
-    retrieved_asset = empty_inventory.get_asset("WEB-SERVER-01")
+    retrieved_asset: Asset = empty_inventory.get_asset("WEB-SERVER-01")
 
     assert isinstance(retrieved_asset, Asset)
     assert retrieved_asset is sample_asset
     assert len(empty_inventory.assets) == 1
 
 
-def test_get_nonexistent_asset(empty_inventory):
+# Verify that ATLAS rejects retrieval of unknown assets.
+def test_get_nonexistent_asset(empty_inventory: AssetInventory) -> None:
     """
     Verify that ATLAS rejects retrieval of unknown assets.
 
@@ -590,7 +628,10 @@ def test_get_nonexistent_asset(empty_inventory):
     assert len(empty_inventory.assets) == 0
 
 
-def test_populated_inventory_contains_expected_assets(populated_inventory):
+# Verify that the populated inventory contains four expected assets.
+def test_populated_inventory_contains_expected_assets(
+    populated_inventory: AssetInventory,
+) -> None:
     """
     Verify that the populated inventory contains four expected assets.
 
@@ -604,7 +645,8 @@ def test_populated_inventory_contains_expected_assets(populated_inventory):
     assert populated_inventory.get_asset("FILE-SERVER-01").criticality == "medium"
 
 
-def test_remove_existing_asset(populated_inventory):
+# Verify that ATLAS removes an existing organizational asset.
+def test_remove_existing_asset(populated_inventory: AssetInventory) -> None:
     """
     Verify that ATLAS removes an existing organizational asset.
 
@@ -621,14 +663,15 @@ def test_remove_existing_asset(populated_inventory):
     assert "FILE-SERVER-01" in populated_inventory.assets
 
 
-def test_remove_nonexistent_asset(populated_inventory):
+# Verify that ATLAS rejects removal of an unknown asset.
+def test_remove_nonexistent_asset(populated_inventory: AssetInventory) -> None:
     """
     Verify that ATLAS rejects removal of an unknown asset.
 
     Confirm that removing a nonexistent hostname raises
     KeyError and preserves all existing inventory entries.
     """
-    original_assets = populated_inventory.assets.copy()
+    original_assets: dict[str, Asset] = populated_inventory.assets.copy()
     with pytest.raises(KeyError) as exc_info:
         populated_inventory.remove_asset("MISSING-SERVER")
 
@@ -637,16 +680,18 @@ def test_remove_nonexistent_asset(populated_inventory):
     assert populated_inventory.assets == original_assets
 
 
+# Verify that removing an asset affects only its own inventory.
 def test_removing_asset_does_not_affect_another_inventory(
-    populated_inventory, sample_asset
-):
+    populated_inventory: AssetInventory,
+    sample_asset: Asset,
+) -> None:
     """
     Verify that removing an asset affects only its own inventory.
 
     Confirm that two independent AssetInventory instances
     maintain separate dictionaries when an asset is removed.
     """
-    second_inventory = AssetInventory()
+    second_inventory: AssetInventory = AssetInventory()
     second_inventory.add_asset(sample_asset)
     assert len(populated_inventory.assets) == 4
     assert len(second_inventory.assets) == 1
@@ -658,68 +703,73 @@ def test_removing_asset_does_not_affect_another_inventory(
     assert second_inventory.get_asset("WEB-SERVER-01") is sample_asset
 
 
-def test_count_assets_empty_inventory(empty_inventory):
+# Verify that ATLAS reports zero assets for an empty inventory.
+def test_count_assets_empty_inventory(empty_inventory: AssetInventory) -> None:
     """
     Verify that ATLAS reports zero assets for an empty inventory.
 
     Confirm that count_assets returns an integer value
     of zero when no organizational assets are stored.
     """
-    asset_count = empty_inventory.count_assets()
+    asset_count: int = empty_inventory.count_assets()
 
     assert type(asset_count) is int
     assert asset_count == 0
 
 
-def test_count_assets_populated_inventory(populated_inventory):
+# Verify that ATLAS counts assets in a populated inventory.
+def test_count_assets_populated_inventory(populated_inventory: AssetInventory) -> None:
     """
     Verify that ATLAS counts assets in a populated inventory.
 
     Confirm that count_assets returns the correct total
     number of organizational assets currently stored.
     """
-    asset_count = populated_inventory.count_assets()
+    asset_count: int = populated_inventory.count_assets()
 
     assert type(asset_count) is int
     assert asset_count == 4
 
 
-def test_count_assets_after_removal(populated_inventory):
+# Verify that ATLAS updates the asset count after removal.
+def test_count_assets_after_removal(populated_inventory: AssetInventory) -> None:
     """
     Verify that ATLAS updates the asset count after removal.
 
     Confirm that count_assets reflects the reduced number
     of organizational assets after an existing asset is deleted.
     """
-    asset_count = populated_inventory.count_assets()
+    asset_count: int = populated_inventory.count_assets()
     assert asset_count == 4
     populated_inventory.remove_asset("DB-SERVER-01")
-    new_asset_count = populated_inventory.count_assets()
+    new_asset_count: int = populated_inventory.count_assets()
 
     assert new_asset_count == 3
     assert "DB-SERVER-01" not in populated_inventory.assets
 
 
-def test_has_asset_existing_hostname(populated_inventory):
+# Verify that ATLAS recognizes an existing asset hostname.
+def test_has_asset_existing_hostname(populated_inventory: AssetInventory) -> None:
     """
     Verify that ATLAS recognizes an existing asset hostname.
 
     Confirm that has_asset returns True when the
     requested hostname is registered in the inventory.
     """
-    asset_exists = populated_inventory.has_asset("WEB-SERVER-01")
+    asset_exists: bool = populated_inventory.has_asset("WEB-SERVER-01")
 
     assert asset_exists is True
     assert type(asset_exists) is bool
 
 
-def test_has_asset_missing_hostname(populated_inventory):
+# Verify that ATLAS rejects an unregistered asset hostname.
+def test_has_asset_missing_hostname(populated_inventory: AssetInventory) -> None:
     """
     Verify that ATLAS rejects an unregistered asset hostname.
 
     Confirm that has_asset returns False when the
     requested hostname does not exist in the inventory.
     """
-    asset_exists = populated_inventory.has_asset("UNKNOWN-SERVER")
+    asset_exists: bool = populated_inventory.has_asset("UNKNOWN-SERVER")
 
     assert asset_exists is False

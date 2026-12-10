@@ -17,6 +17,7 @@ build-backend = "hatchling.build"
 dev = [
     "httpx2>=2.16.0",
     "mypy>=2.4.1",
+    "pip-audit>=2.10.1",
     "pytest>=8.0",
     "ruff>=0.17.6",
 ]
@@ -40,9 +41,14 @@ quote-style = "double"
 indent-style = "space"
 
 
+
 # Configure static type checking for the ATLAS Python backend.
 [tool.mypy]
 python_version = "3.12"
 warn_unused_configs = true
 check_untyped_defs = true
-disallow_untyped_defs = false
+disallow_untyped_defs = true
+warn_return_any = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+no_implicit_optional = true

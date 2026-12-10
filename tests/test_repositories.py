@@ -16,9 +16,11 @@ Test coverage includes:
     - Database persistence across independent SQLAlchemy sessions.
 """
 
+from unittest.mock import patch
+
 import pytest
 from sqlalchemy import func, select
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, OperationalError, SAWarning
 from sqlalchemy.orm import Session
 
 from atlas.database import AssetRecord, VulnerabilityRecord, asset_vulnerabilities
@@ -29,7 +31,7 @@ from atlas.repositories import AssetRepository, VulnerabilityRepository
 # =============================================================================
 
 
-def test_repository_get_existing_asset(db_session):
+def test_repository_get_existing_asset(db_session: Session) -> None:
     """
     Verify that AssetRepository retrieves an existing asset by hostname.
     """
@@ -50,7 +52,7 @@ def test_repository_get_existing_asset(db_session):
     assert retrieved_asset.criticality == "high"
 
 
-def test_repository_get_nonexistent_asset(db_session):
+def test_repository_get_nonexistent_asset(db_session: Session) -> None:
     """
     Verify that retrieving a nonexistent asset returns None.
     """
@@ -65,7 +67,7 @@ def test_repository_get_nonexistent_asset(db_session):
 # =============================================================================
 
 
-def test_repository_add_asset(db_session):
+def test_repository_add_asset(db_session: Session) -> None:
     """
     Verify that AssetRepository.add_asset persists a new asset record.
     """
@@ -89,7 +91,7 @@ def test_repository_add_asset(db_session):
         assert retrieved_asset.criticality == "critical"
 
 
-def test_repository_add_duplicate_hostname(db_session):
+def test_repository_add_duplicate_hostname(db_session: Session) -> None:
     """
     Verify that adding a duplicate hostname raises an IntegrityError.
     """
@@ -149,8 +151,10 @@ def test_add_duplicate_asset_preserves_session_usability(
         criticality="LOW",
     )
 
-    with pytest.raises(IntegrityError):
-        asset_repository.add_asset(duplicate_asset)
+    # The original record remains in this session's identity map.
+    with pytest.warns(SAWarning, match="conflicts with persistent instance"):
+        with pytest.raises(IntegrityError):
+            asset_repository.add_asset(duplicate_asset)
 
     # Verify that the session can still execute database queries.
     remaining_asset = asset_repository.get_asset("WEB-01")
@@ -164,7 +168,7 @@ def test_add_duplicate_asset_preserves_session_usability(
 # =============================================================================
 
 
-def test_repository_update_asset_criticality(db_session):
+def test_repository_update_asset_criticality(db_session: Session) -> None:
     """
     Verify that updating an asset's criticality persists through the repository.
     """
@@ -192,7 +196,7 @@ def test_repository_update_asset_criticality(db_session):
         assert retrieved_asset.criticality == "critical"
 
 
-def test_repository_update_nonexistent_asset(db_session):
+def test_repository_update_nonexistent_asset(db_session: Session) -> None:
     """
     Verify that updating a nonexistent asset returns None.
     """
@@ -206,12 +210,82 @@ def test_repository_update_nonexistent_asset(db_session):
     assert asset_count == 0
 
 
+# Verify that a failed asset update rolls back pending database changes.
+def test_asset_update_commit_failure_rolls_back(
+    db_session: Session,
+) -> None:
+    """
+    Verify that a failed asset update preserves the original record.
+
+    Simulate an operational failure during transaction commit and
+    confirm that the repository rolls back pending changes, propagates
+    the original exception, and leaves the database session usable.
+    """
+    repository: AssetRepository = AssetRepository(
+        session=db_session,
+    )
+
+    asset: AssetRecord = AssetRecord(
+        hostname="TRANSACTION-TEST-01",
+        ip_address="192.168.1.100",
+        criticality="HIGH",
+    )
+
+    repository.add_asset(asset)
+
+    # Construct a simulated database operational failure.
+    commit_error: OperationalError = OperationalError(
+        statement=None,
+        params=None,
+        orig=RuntimeError("Simulated database commit failure"),
+    )
+
+    # Simulate a failed commit while preserving real rollback behavior.
+    with patch.object(
+        db_session,
+        "commit",
+        side_effect=commit_error,
+    ):
+        with patch.object(
+            db_session,
+            "rollback",
+            wraps=db_session.rollback,
+        ) as rollback_mock:
+            with pytest.raises(OperationalError) as exc_info:
+                repository.update_asset_criticality(
+                    hostname="TRANSACTION-TEST-01",
+                    criticality="LOW",
+                )
+
+            rollback_mock.assert_called_once()
+
+    # Verify that the original exception was propagated.
+    assert exc_info.value is commit_error
+
+    # Verify that the original record remains unchanged.
+    retrieved_asset: AssetRecord | None = repository.get_asset(
+        hostname="TRANSACTION-TEST-01",
+    )
+
+    assert retrieved_asset is not None
+    assert retrieved_asset.criticality == "HIGH"
+
+    # Verify that the recovered session supports subsequent writes.
+    updated_asset: AssetRecord | None = repository.update_asset_criticality(
+        hostname="TRANSACTION-TEST-01",
+        criticality="MEDIUM",
+    )
+
+    assert updated_asset is not None
+    assert updated_asset.criticality == "MEDIUM"
+
+
 # =============================================================================
 # ASSET REPOSITORY DELETION TESTS
 # =============================================================================
 
 
-def test_repository_delete_existing_asset(db_session):
+def test_repository_delete_existing_asset(db_session: Session) -> None:
     """
     Verify that deleting an existing asset removes it from the database.
     """
@@ -232,7 +306,7 @@ def test_repository_delete_existing_asset(db_session):
         assert retrieved_asset is None
 
 
-def test_repository_delete_nonexistent_asset(db_session):
+def test_repository_delete_nonexistent_asset(db_session: Session) -> None:
     """
     Verify that deleting a nonexistent asset returns False.
     """
@@ -378,6 +452,7 @@ def test_delete_asset_preserves_shared_vulnerability(
     # Verify that the surviving asset retains its vulnerability.
     remaining_vulnerabilities = asset_repository.get_asset_vulnerabilities("DB-01")
 
+    assert remaining_vulnerabilities is not None
     remaining_cve_ids = [
         vulnerability.cve_id for vulnerability in remaining_vulnerabilities
     ]
@@ -526,7 +601,7 @@ def test_delete_shared_vulnerability_preserves_assets(
 # =============================================================================
 
 
-def test_get_asset_with_vulnerabilities(db_session):
+def test_get_asset_with_vulnerabilities(db_session: Session) -> None:
     """
     Verify that the repository retrieves an asset and its vulnerabilities.
 
@@ -559,7 +634,7 @@ def test_get_asset_with_vulnerabilities(db_session):
 
 
 # Verify that retrieving a nonexistent asset returns None.
-def test_get_asset_with_vulnerabilities_missing(db_session):
+def test_get_asset_with_vulnerabilities_missing(db_session: Session) -> None:
     """
     Verify that the repository handles nonexistent assets correctly.
 
@@ -576,7 +651,7 @@ def test_get_asset_with_vulnerabilities_missing(db_session):
 
 
 # Verify that an asset without vulnerabilities is retrieved correctly.
-def test_get_asset_with_vulnerabilities_empty(db_session):
+def test_get_asset_with_vulnerabilities_empty(db_session: Session) -> None:
     """
     Verify that an asset with no vulnerabilities is retrieved correctly.
 
@@ -602,7 +677,7 @@ def test_get_asset_with_vulnerabilities_empty(db_session):
 
 
 # Verify that criticality filtering returns only matching assets in hostname order.
-def test_get_assets_by_criticality_returns_matching_assets(db_session):
+def test_get_assets_by_criticality_returns_matching_assets(db_session: Session) -> None:
     """
     Verify that the repository filters assets by criticality.
 
@@ -638,7 +713,7 @@ def test_get_assets_by_criticality_returns_matching_assets(db_session):
 
 
 # Verify that criticality filtering returns an empty list when no assets match.
-def test_get_assets_by_criticality_returns_empty_list(db_session):
+def test_get_assets_by_criticality_returns_empty_list(db_session: Session) -> None:
     """
     Verify that filtering by an unmatched criticality returns no assets.
 
@@ -663,7 +738,7 @@ def test_get_assets_by_criticality_returns_empty_list(db_session):
 # =============================================================================
 
 
-def test_repository_get_existing_vulnerability(db_session):
+def test_repository_get_existing_vulnerability(db_session: Session) -> None:
     """
     Verify that the vulnerability repository retrieves an existing CVE.
     """
@@ -684,7 +759,7 @@ def test_repository_get_existing_vulnerability(db_session):
     assert retrieved_vulnerability.severity == "high"
 
 
-def test_repository_get_nonexistent_vulnerability(db_session):
+def test_repository_get_nonexistent_vulnerability(db_session: Session) -> None:
     """
     Verify that retrieving an unknown CVE through the repository
     returns None.
@@ -700,7 +775,7 @@ def test_repository_get_nonexistent_vulnerability(db_session):
 # =============================================================================
 
 
-def test_repository_add_vulnerability(db_session):
+def test_repository_add_vulnerability(db_session: Session) -> None:
     """
     Verify that adding a vulnerability through the repository
     persists the record across independent database sessions.
@@ -730,7 +805,7 @@ def test_repository_add_vulnerability(db_session):
         assert retrieved_vulnerability_2.severity == "critical"
 
 
-def test_repository_duplicate_cve_raises_integrity_error(db_session):
+def test_repository_duplicate_cve_raises_integrity_error(db_session: Session) -> None:
     """
     Verify that inserting a duplicate CVE through the repository
     raises an IntegrityError without causing a session identity conflict.
@@ -787,8 +862,10 @@ def test_add_duplicate_vulnerability_preserves_session_usability(
         severity="LOW",
     )
 
-    with pytest.raises(IntegrityError):
-        repository.add_vulnerability(vulnerability_duplicate)
+    # The original record remains in this session's identity map.
+    with pytest.warns(SAWarning, match="conflicts with persistent instance"):
+        with pytest.raises(IntegrityError):
+            repository.add_vulnerability(vulnerability_duplicate)
 
     original_vulnerability = repository.get_vulnerability(
         cve_id="CVE-2026-12345",
@@ -804,7 +881,7 @@ def test_add_duplicate_vulnerability_preserves_session_usability(
 # =============================================================================
 
 
-def test_repository_update_vulnerability_severity(db_session):
+def test_repository_update_vulnerability_severity(db_session: Session) -> None:
     """
     Verify that updating vulnerability severity through the repository
     persists the change across independent database sessions.
@@ -839,7 +916,7 @@ def test_repository_update_vulnerability_severity(db_session):
         assert retrieved_vulnerability.severity == "critical"
 
 
-def test_repository_update_nonexistent_vulnerability(db_session):
+def test_repository_update_nonexistent_vulnerability(db_session: Session) -> None:
     """
     Verify that updating a nonexistent vulnerability returns None
     without creating a new database record.
@@ -862,7 +939,7 @@ def test_repository_update_nonexistent_vulnerability(db_session):
 # =============================================================================
 
 
-def test_repository_delete_existing_vulnerability(db_session):
+def test_repository_delete_existing_vulnerability(db_session: Session) -> None:
     """
     Verify that deleting an existing vulnerability through the
     repository removes it from persistent database storage.
@@ -886,7 +963,7 @@ def test_repository_delete_existing_vulnerability(db_session):
         assert deleted_vulnerability is None
 
 
-def test_repository_delete_nonexistent_vulnerability(db_session):
+def test_repository_delete_nonexistent_vulnerability(db_session: Session) -> None:
     """
     Verify that deleting a nonexistent vulnerability returns False
     without modifying the database.
@@ -899,3 +976,71 @@ def test_repository_delete_nonexistent_vulnerability(db_session):
         select(func.count()).select_from(VulnerabilityRecord)
     )
     assert vulnerability_count == 0
+
+
+# Verify that a failed vulnerability deletion preserves the record.
+def test_vulnerability_delete_commit_failure_rolls_back(
+    db_session: Session,
+) -> None:
+    """
+    Verify that a failed vulnerability deletion preserves its record.
+
+    Simulate an operational failure during transaction commit and
+    confirm that the repository rolls back the pending deletion,
+    propagates the original exception, and leaves the session usable.
+    """
+    repository: VulnerabilityRepository = VulnerabilityRepository(
+        session=db_session,
+    )
+
+    vulnerability: VulnerabilityRecord = VulnerabilityRecord(
+        cve_id="CVE-2026-99999",
+        description="Transaction recovery test vulnerability",
+        severity="HIGH",
+    )
+
+    repository.add_vulnerability(vulnerability)
+
+    # Construct a simulated database operational failure.
+    commit_error: OperationalError = OperationalError(
+        statement=None,
+        params=None,
+        orig=RuntimeError("Simulated database commit failure"),
+    )
+
+    # Simulate a failed commit while preserving real rollback behavior.
+    with patch.object(
+        db_session,
+        "commit",
+        side_effect=commit_error,
+    ):
+        with patch.object(
+            db_session,
+            "rollback",
+            wraps=db_session.rollback,
+        ) as rollback_mock:
+            with pytest.raises(OperationalError) as exc_info:
+                repository.delete_vulnerability(
+                    cve_id="CVE-2026-99999",
+                )
+
+            rollback_mock.assert_called_once()
+
+    # Verify that the original exception was propagated.
+    assert exc_info.value is commit_error
+
+    # Verify that the failed deletion preserved the original record.
+    retrieved_vulnerability: VulnerabilityRecord | None = repository.get_vulnerability(
+        cve_id="CVE-2026-99999",
+    )
+
+    assert retrieved_vulnerability is not None
+    assert retrieved_vulnerability.severity == "HIGH"
+
+    # Verify that the recovered session supports subsequent deletions.
+    deleted: bool = repository.delete_vulnerability(
+        cve_id="CVE-2026-99999",
+    )
+
+    assert deleted is True
+    assert repository.get_vulnerability("CVE-2026-99999") is None

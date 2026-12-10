@@ -10,12 +10,20 @@ database sessions, and ensure tests do not interfere with one another.
 Fixtures:
     db_session: Provides an isolated SQLite database session for
         testing database models and repository operations.
+    api_client: Provides a FastAPI test client configured to use
+        the isolated test database session.
 """
+
+from collections.abc import Generator
+from pathlib import Path
+from sqlite3 import Connection, Cursor
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, event
+from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
+from sqlalchemy.pool import ConnectionPoolEntry
 
 from atlas.api.dependencies import get_db_session
 from atlas.api.main import app
@@ -26,8 +34,9 @@ from atlas.database import Base
 # =============================================================================
 
 
+# Provide an isolated SQLite database session for each automated test.
 @pytest.fixture(scope="function")
-def db_session(tmp_path):
+def db_session(tmp_path: Path) -> Generator[Session, None, None]:
     """
     Provide an isolated SQLite database session for ATLAS tests.
 
@@ -36,27 +45,46 @@ def db_session(tmp_path):
 
     After the test completes, the session is closed and the database
     engine is disposed of to release resources.
+
+    Args:
+        tmp_path: Temporary directory provided by pytest.
+
+    Yields:
+        An isolated SQLAlchemy database session.
     """
     # Set up the temporary database and initialize its tables.
-    database_path = tmp_path / "test.db"
-    test_engine = create_engine(f"sqlite:///{database_path}", echo=False)
+    database_path: Path = tmp_path / "test.db"
+    test_engine: Engine = create_engine(
+        f"sqlite:///{database_path}",
+        echo=False,
+    )
 
-    # Enable SQLite foreign-key enforcement for each test database connection.
+    # Enable SQLite foreign-key enforcement for each database connection.
     @event.listens_for(test_engine, "connect")
-    def enable_sqlite_foreign_keys(dbapi_connection, connection_record) -> None:
+    def enable_sqlite_foreign_keys(
+        dbapi_connection: Connection,
+        connection_record: ConnectionPoolEntry,
+    ) -> None:
         """
         Enable SQLite foreign-key constraint enforcement.
 
         Execute the foreign_keys PRAGMA whenever SQLAlchemy establishes
         a new DBAPI connection to the isolated test database.
-        """
-        cursor = dbapi_connection.cursor()
-        cursor.execute("PRAGMA foreign_keys=ON")
-        cursor.close()
 
-    Base.metadata.create_all(test_engine)
+        Args:
+            dbapi_connection: Active SQLite database connection.
+            connection_record: SQLAlchemy connection pool entry.
+        """
+        cursor: Cursor = dbapi_connection.cursor()
+
+        try:
+            cursor.execute("PRAGMA foreign_keys=ON")
+        finally:
+            cursor.close()
 
     try:
+        Base.metadata.create_all(test_engine)
+
         with Session(test_engine) as session:
             yield session
     finally:
@@ -71,7 +99,9 @@ def db_session(tmp_path):
 
 # Provide a FastAPI test client connected to an isolated database session.
 @pytest.fixture
-def api_client(db_session: Session):
+def api_client(
+    db_session: Session,
+) -> Generator[TestClient, None, None]:
     """
     Provide a FastAPI TestClient backed by the pytest database session.
 
@@ -80,15 +110,24 @@ def api_client(db_session: Session):
 
     Yield the configured client for each test and remove the dependency
     override afterward to prevent configuration leakage between tests.
+
+    Args:
+        db_session: Isolated SQLAlchemy database session.
+
+    Yields:
+        A configured FastAPI test client.
     """
 
     # Supply the existing pytest database session to API endpoints.
-    def override_get_db_session():
+    def override_get_db_session() -> Generator[Session, None, None]:
         """
         Yield the isolated SQLAlchemy session to FastAPI endpoints.
 
         Reuse the pytest-managed database session so API operations
         and test assertions access the same database records.
+
+        Yields:
+            The existing pytest-managed SQLAlchemy session.
         """
         yield db_session
 

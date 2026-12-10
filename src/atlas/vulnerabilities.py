@@ -56,7 +56,7 @@ class VulnerabilityRegistry:
     future registration, lookup, and risk analysis operations.
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         """
         Initialize an empty ATLAS vulnerability association registry.
 

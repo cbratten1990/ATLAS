@@ -13,10 +13,43 @@ Classes:
 """
 
 from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, selectinload
 
 from atlas.database import AssetRecord, VulnerabilityRecord
+
+# =============================================================================
+# DATABASE TRANSACTION UTILITIES
+# =============================================================================
+
+
+# Commit a database transaction and recover the session if the commit fails.
+def _commit_transaction(session: Session) -> None:
+    """
+    Commit pending database changes within a SQLAlchemy session.
+
+    Roll back the transaction if SQLAlchemy raises an exception
+    during the commit operation, allowing the session to recover
+    from the failed transaction when rollback succeeds.
+
+    Args:
+        session: Active SQLAlchemy database session containing
+            pending database changes.
+
+    Raises:
+        SQLAlchemyError: If the database transaction cannot be
+            committed successfully.
+    """
+    try:
+        session.commit()
+    except SQLAlchemyError:
+        session.rollback()
+        raise
+
+
+# =============================================================================
+# ASSET REPOSITORY
+# =============================================================================
 
 
 class AssetRepository:
@@ -30,14 +63,14 @@ class AssetRepository:
         session (Session): SQLAlchemy session used for database operations.
     """
 
-    def __init__(self, session: Session):
+    def __init__(self, session: Session) -> None:
         """
         Initialize the repository with an existing database session.
 
         Args:
             session (Session): Active SQLAlchemy session.
         """
-        self.session = session
+        self.session: Session = session
 
     def get_asset(self, hostname: str) -> AssetRecord | None:
         """
@@ -59,14 +92,14 @@ class AssetRepository:
             asset (AssetRecord): Asset record to persist.
 
         Returns:
-            AssetRecord: The asset record added to the session.
+            AssetRecord: The persisted asset record.
+
+        Raises:
+            IntegrityError: If insertion violates a database constraint.
+                The failed transaction is rolled back.
         """
         self.session.add(asset)
-        try:
-            self.session.commit()
-        except IntegrityError:
-            self.session.rollback()
-            raise
+        _commit_transaction(self.session)
 
         return asset
 
@@ -85,12 +118,12 @@ class AssetRepository:
         Returns:
             AssetRecord | None: Updated asset, or None if not found.
         """
-        asset_record = self.get_asset(hostname)
+        asset_record: AssetRecord | None = self.get_asset(hostname)
         if asset_record is None:
             return None
 
         asset_record.criticality = criticality
-        self.session.commit()
+        _commit_transaction(self.session)
 
         return asset_record
 
@@ -104,12 +137,12 @@ class AssetRepository:
         Returns:
             bool: True if deleted, False if the asset was not found.
         """
-        asset_for_deletion = self.get_asset(hostname)
+        asset_for_deletion: AssetRecord | None = self.get_asset(hostname)
         if asset_for_deletion is None:
             return False
 
         self.session.delete(asset_for_deletion)
-        self.session.commit()
+        _commit_transaction(self.session)
 
         return True
 
@@ -125,11 +158,13 @@ class AssetRepository:
         Return False when either record does not exist or the
         association already exists.
         """
-        asset = self.get_asset(hostname)
+        asset: AssetRecord | None = self.get_asset(hostname)
         if asset is None:
             return False
 
-        vulnerability = self.session.get(VulnerabilityRecord, cve_id)
+        vulnerability: VulnerabilityRecord | None = self.session.get(
+            VulnerabilityRecord, cve_id
+        )
         if vulnerability is None:
             return False
 
@@ -137,7 +172,7 @@ class AssetRepository:
             return False
 
         asset.vulnerabilities.append(vulnerability)
-        self.session.commit()
+        _commit_transaction(self.session)
         return True
 
     def remove_vulnerability(
@@ -152,11 +187,13 @@ class AssetRepository:
         Return False when either record does not exist or the
         association does not exist.
         """
-        retrieved_asset = self.get_asset(hostname)
+        retrieved_asset: AssetRecord | None = self.get_asset(hostname)
         if retrieved_asset is None:
             return False
 
-        retrieved_vulnerability = self.session.get(VulnerabilityRecord, cve_id)
+        retrieved_vulnerability: VulnerabilityRecord | None = self.session.get(
+            VulnerabilityRecord, cve_id
+        )
         if retrieved_vulnerability is None:
             return False
 
@@ -164,7 +201,7 @@ class AssetRepository:
             return False
 
         retrieved_asset.vulnerabilities.remove(retrieved_vulnerability)
-        self.session.commit()
+        _commit_transaction(self.session)
         return True
 
     def get_asset_vulnerabilities(
@@ -177,7 +214,7 @@ class AssetRepository:
         Return a list of VulnerabilityRecord objects when the asset
         exists, or None when the asset does not exist.
         """
-        asset = self.get_asset(hostname)
+        asset: AssetRecord | None = self.get_asset(hostname)
         if asset is None:
             return None
 
@@ -262,6 +299,11 @@ class AssetRepository:
         return list(result.scalars().all())
 
 
+# =============================================================================
+# VULNERABILITY REPOSITORY
+# =============================================================================
+
+
 class VulnerabilityRepository:
     """
     Manage persistent vulnerability records using a SQLAlchemy session.
@@ -273,14 +315,14 @@ class VulnerabilityRepository:
         session (Session): SQLAlchemy session used for database operations.
     """
 
-    def __init__(self, session: Session):
+    def __init__(self, session: Session) -> None:
         """
         Initialize the vulnerability repository with an existing session.
 
         Args:
             session (Session): Active SQLAlchemy database session.
         """
-        self.session = session
+        self.session: Session = session
 
     def get_vulnerability(self, cve_id: str) -> VulnerabilityRecord | None:
         """
@@ -307,14 +349,14 @@ class VulnerabilityRepository:
 
         Returns:
             VulnerabilityRecord: The vulnerability record added to the database.
+
+        Raises:
+            IntegrityError: If insertion violates a database constraint.
+                The failed transaction is rolled back.
         """
         self.session.add(vulnerability)
 
-        try:
-            self.session.commit()
-        except IntegrityError:
-            self.session.rollback()
-            raise
+        _commit_transaction(self.session)
 
         return vulnerability
 
@@ -334,12 +376,12 @@ class VulnerabilityRepository:
             VulnerabilityRecord | None: Updated vulnerability record,
                 or None if the CVE identifier does not exist.
         """
-        vulnerability = self.get_vulnerability(cve_id)
+        vulnerability: VulnerabilityRecord | None = self.get_vulnerability(cve_id)
         if vulnerability is None:
             return None
 
         vulnerability.severity = severity
-        self.session.commit()
+        _commit_transaction(self.session)
 
         return vulnerability
 
@@ -354,12 +396,14 @@ class VulnerabilityRepository:
             bool: True if the vulnerability was deleted,
                 False if the vulnerability was not found.
         """
-        vulnerability_for_deletion = self.get_vulnerability(cve_id)
+        vulnerability_for_deletion: VulnerabilityRecord | None = self.get_vulnerability(
+            cve_id
+        )
         if vulnerability_for_deletion is None:
             return False
 
         self.session.delete(vulnerability_for_deletion)
-        self.session.commit()
+        _commit_transaction(self.session)
 
         return True
 

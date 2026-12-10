@@ -18,6 +18,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from atlas.api.dependencies import get_db_session
+from atlas.api.parameters import CveIdPath, HostnamePath
 from atlas.api.schemas import (
     AssetCreate,
     AssetCriticalityUpdate,
@@ -74,7 +75,7 @@ def list_assets(
 # Retrieve a single asset record using its hostname.
 @router.get("/{hostname}", response_model=AssetResponse)
 def get_asset(
-    hostname: str,
+    hostname: HostnamePath,
     session: DatabaseSession,
 ) -> AssetResponse:
     """
@@ -138,7 +139,7 @@ def create_asset(
 # Update the criticality classification of an existing asset.
 @router.patch("/{hostname}", response_model=AssetResponse)
 def update_asset_criticality(
-    hostname: str,
+    hostname: HostnamePath,
     update_data: AssetCriticalityUpdate,
     session: DatabaseSession,
 ) -> AssetResponse:
@@ -177,7 +178,7 @@ def update_asset_criticality(
     status_code=status.HTTP_204_NO_CONTENT,
 )
 def delete_asset(
-    hostname: str,
+    hostname: HostnamePath,
     session: DatabaseSession,
 ) -> None:
     """
@@ -209,7 +210,7 @@ def delete_asset(
     response_model=AssetVulnerabilitiesResponse,
 )
 def get_asset_vulnerabilities(
-    hostname: str,
+    hostname: HostnamePath,
     session: DatabaseSession,
 ) -> AssetVulnerabilitiesResponse:
     """
@@ -251,8 +252,8 @@ def get_asset_vulnerabilities(
     status_code=status.HTTP_201_CREATED,
 )
 def assign_asset_vulnerability(
-    hostname: str,
-    cve_id: str,
+    hostname: HostnamePath,
+    cve_id: CveIdPath,
     session: DatabaseSession,
 ) -> None:
     """
@@ -309,8 +310,8 @@ def assign_asset_vulnerability(
     status_code=status.HTTP_204_NO_CONTENT,
 )
 def remove_asset_vulnerability(
-    hostname: str,
-    cve_id: str,
+    hostname: HostnamePath,
+    cve_id: CveIdPath,
     session: DatabaseSession,
 ) -> None:
     """

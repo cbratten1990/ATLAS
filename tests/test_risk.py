@@ -6,6 +6,8 @@ and risk score calculations to ensure accurate and consistent
 cybersecurity risk evaluation across organizational assets.
 """
 
+from pathlib import Path
+
 import pytest
 from pydantic import ValidationError
 
@@ -52,11 +54,11 @@ def populated_inventory() -> AssetInventory:
     Create an AssetInventory, register WEB-SERVER-01 with its
     IP address and criticality, and return the populated inventory.
     """
-    inventory = AssetInventory()
+    inventory: AssetInventory = AssetInventory()
     inventory.add_asset(
         asset=Asset(
             hostname="WEB-SERVER-01",
-            ip_address="192.168.1.10",
+            ip_address="192.168.1.10",  # type: ignore[arg-type]
             criticality="critical",
         )
     )
@@ -72,17 +74,17 @@ def sample_vulnerabilities() -> dict[str, Vulnerability]:
     Create vulnerability records with high, medium, and low
     severity classifications, keyed by their CVE identifiers.
     """
-    remote_code_vulnerability = Vulnerability(
+    remote_code_vulnerability: Vulnerability = Vulnerability(
         cve_id="CVE-2025-12345",
         description="Remote code execution vulnerability",
         severity="high",
     )
-    privilege_escalation_vulnerability = Vulnerability(
+    privilege_escalation_vulnerability: Vulnerability = Vulnerability(
         cve_id="CVE-2025-67890",
         description="Privilege escalation vulnerability",
         severity="medium",
     )
-    information_disclosure_vulnerability = Vulnerability(
+    information_disclosure_vulnerability: Vulnerability = Vulnerability(
         cve_id="CVE-2025-11111",
         description="Information disclosure vulnerability",
         severity="low",
@@ -103,8 +105,8 @@ def populated_registry() -> VulnerabilityRegistry:
     Associate WEB-SERVER-01 with three distinct CVE identifiers
     and return the populated registry for risk assessment tests.
     """
-    registry = VulnerabilityRegistry()
-    cve_ids = [
+    registry: VulnerabilityRegistry = VulnerabilityRegistry()
+    cve_ids: list[str] = [
         "CVE-2025-12345",
         "CVE-2025-67890",
         "CVE-2025-11111",
@@ -127,12 +129,12 @@ def multi_asset_inventory() -> AssetInventory:
     Provide an inventory containing three assets with different
     criticality levels for inventory-wide risk analysis.
     """
-    inventory = AssetInventory()
+    inventory: AssetInventory = AssetInventory()
 
     inventory.add_asset(
         Asset(
             hostname="WEB-SERVER-01",
-            ip_address="192.168.1.10",
+            ip_address="192.168.1.10",  # type: ignore[arg-type]
             criticality="critical",
         )
     )
@@ -140,7 +142,7 @@ def multi_asset_inventory() -> AssetInventory:
     inventory.add_asset(
         Asset(
             hostname="DB-SERVER-01",
-            ip_address="192.168.1.20",
+            ip_address="192.168.1.20",  # type: ignore[arg-type]
             criticality="high",
         )
     )
@@ -148,7 +150,7 @@ def multi_asset_inventory() -> AssetInventory:
     inventory.add_asset(
         Asset(
             hostname="WORKSTATION-01",
-            ip_address="192.168.1.30",
+            ip_address="192.168.1.30",  # type: ignore[arg-type]
             criticality="low",
         )
     )
@@ -161,21 +163,26 @@ def multi_asset_inventory() -> AssetInventory:
 # =============================================================================
 
 
-def test_populated_inventory_fixture(populated_inventory):
+# Populated inventory fixture.
+def test_populated_inventory_fixture(populated_inventory: AssetInventory) -> None:
     """
     Verify that the populated inventory fixture provides a valid asset.
 
     Confirm that the expected web server exists with the
     correct IP address and criticality classification.
     """
-    asset = populated_inventory.get_asset("WEB-SERVER-01")
+    asset: Asset | None = populated_inventory.get_asset("WEB-SERVER-01")
 
+    assert asset is not None
     assert asset.hostname == "WEB-SERVER-01"
     assert str(asset.ip_address) == "192.168.1.10"
     assert asset.criticality == "critical"
 
 
-def test_sample_vulnerabilities_fixture(sample_vulnerabilities):
+# Sample vulnerabilities fixture.
+def test_sample_vulnerabilities_fixture(
+    sample_vulnerabilities: dict[str, Vulnerability],
+) -> None:
     """
     Verify that the sample vulnerability fixture provides valid records.
 
@@ -186,7 +193,7 @@ def test_sample_vulnerabilities_fixture(sample_vulnerabilities):
     assert len(sample_vulnerabilities) == 3
 
     # Define the expected severity for each CVE identifier.
-    expected_severities = {
+    expected_severities: dict[str, str] = {
         "CVE-2025-12345": "high",
         "CVE-2025-67890": "medium",
         "CVE-2025-11111": "low",
@@ -196,20 +203,21 @@ def test_sample_vulnerabilities_fixture(sample_vulnerabilities):
     for cve_id, expected_severity in expected_severities.items():
         assert cve_id in sample_vulnerabilities
 
-        vulnerability = sample_vulnerabilities[cve_id]
+        vulnerability: Vulnerability = sample_vulnerabilities[cve_id]
 
         assert vulnerability.cve_id == cve_id
         assert vulnerability.severity == expected_severity
 
 
-def test_populated_registry_fixture(populated_registry):
+# Populated registry fixture.
+def test_populated_registry_fixture(populated_registry: VulnerabilityRegistry) -> None:
     """
     Verify that the populated registry contains three CVE associations.
 
     Confirm that WEB-SERVER-01 is associated with exactly
     the expected vulnerability identifiers.
     """
-    expected_cves = {
+    expected_cves: set[str] = {
         "CVE-2025-12345",
         "CVE-2025-67890",
         "CVE-2025-11111",
@@ -226,6 +234,7 @@ def test_populated_registry_fixture(populated_registry):
 # =============================================================================
 
 
+# Get risk weight.
 @pytest.mark.parametrize(
     "level, expected_weight",
     [
@@ -235,14 +244,14 @@ def test_populated_registry_fixture(populated_registry):
         ("critical", 4),
     ],
 )
-def test_get_risk_weight(level, expected_weight):
+def test_get_risk_weight(level: str, expected_weight: int) -> None:
     """
     Verify that ATLAS assigns correct numerical weights to risk classifications.
 
     Confirm that each supported classification level maps to its
     expected integer weight, ensuring consistent risk scoring.
     """
-    weight = get_risk_weight(level)
+    weight: int = get_risk_weight(level)
 
     assert weight == expected_weight
 
@@ -252,6 +261,7 @@ def test_get_risk_weight(level, expected_weight):
 # =============================================================================
 
 
+# Calculate risk score.
 @pytest.mark.parametrize(
     "criticality, severity, expected_score",
     [
@@ -261,7 +271,11 @@ def test_get_risk_weight(level, expected_weight):
         ("low", "low", 1),
     ],
 )
-def test_calculate_risk_score(criticality, severity, expected_score):
+def test_calculate_risk_score(
+    criticality: str,
+    severity: str,
+    expected_score: int,
+) -> None:
     """
     Verify that ATLAS calculates numerical risk scores correctly.
 
@@ -269,7 +283,7 @@ def test_calculate_risk_score(criticality, severity, expected_score):
     weights are multiplied to produce the expected risk score
     across different classification combinations.
     """
-    score = calculate_risk_score(criticality, severity)
+    score: int = calculate_risk_score(criticality, severity)
 
     assert score == expected_score
 
@@ -279,6 +293,7 @@ def test_calculate_risk_score(criticality, severity, expected_score):
 # =============================================================================
 
 
+# Classify risk score.
 @pytest.mark.parametrize(
     "score, expected_level",
     [
@@ -292,14 +307,14 @@ def test_calculate_risk_score(criticality, severity, expected_score):
         (16, "critical"),
     ],
 )
-def test_classify_risk_score(score, expected_level):
+def test_classify_risk_score(score: int, expected_level: str) -> None:
     """
     Verify that ATLAS correctly classifies numerical risk scores.
 
     Confirm that risk scores map to the appropriate risk levels,
     including values at classification boundaries.
     """
-    classification_level = classify_risk_score(score)
+    classification_level: str = classify_risk_score(score)
 
     assert classification_level == expected_level
 
@@ -337,7 +352,8 @@ def test_classify_risk_score_rejects_invalid_types(score: object) -> None:
         TypeError,
         match="Risk score must be an integer",
     ):
-        classify_risk_score(score)
+        # Intentionally pass an unsupported type to test runtime validation.
+        classify_risk_score(score)  # type: ignore[arg-type]
 
 
 # Verify that valid risk scores are classified correctly at every boundary.
@@ -373,7 +389,8 @@ def test_classify_risk_score_boundaries(
 # =============================================================================
 
 
-def test_create_risk_assessment():
+# Create risk assessment.
+def test_create_risk_assessment() -> None:
     """
     Verify that ATLAS creates a complete cybersecurity risk assessment.
 
@@ -381,7 +398,7 @@ def test_create_risk_assessment():
     the correct asset hostname, vulnerability identifier,
     calculated risk score, and risk classification.
     """
-    assessment = create_risk_assessment(
+    assessment: RiskAssessment = create_risk_assessment(
         hostname="WEB-SERVER-01",
         cve_id="CVE-2025-12345",
         criticality="critical",
@@ -395,6 +412,7 @@ def test_create_risk_assessment():
     assert assessment.risk_level == "critical"
 
 
+# Create risk assessment multiple risk levels.
 @pytest.mark.parametrize(
     "criticality, severity, expected_score, expected_level",
     [
@@ -405,11 +423,11 @@ def test_create_risk_assessment():
     ],
 )
 def test_create_risk_assessment_multiple_risk_levels(
-    criticality,
-    severity,
-    expected_score,
-    expected_level,
-):
+    criticality: str,
+    severity: str,
+    expected_score: int,
+    expected_level: str,
+) -> None:
     """
     Verify that ATLAS creates assessments across different risk levels.
 
@@ -417,7 +435,7 @@ def test_create_risk_assessment_multiple_risk_levels(
     severity produce the expected numerical risk scores
     and corresponding risk classifications.
     """
-    assessment = create_risk_assessment(
+    assessment: RiskAssessment = create_risk_assessment(
         hostname="WEB-SERVER-01",
         cve_id="CVE-2025-12345",
         criticality=criticality,
@@ -428,6 +446,7 @@ def test_create_risk_assessment_multiple_risk_levels(
     assert assessment.risk_level == expected_level
 
 
+# Create risk assessment invalid classifications.
 @pytest.mark.parametrize(
     "criticality, severity",
     [
@@ -436,9 +455,9 @@ def test_create_risk_assessment_multiple_risk_levels(
     ],
 )
 def test_create_risk_assessment_invalid_classifications(
-    criticality,
-    severity,
-):
+    criticality: str,
+    severity: str,
+) -> None:
     """
     Verify that ATLAS rejects unsupported risk classifications.
 
@@ -460,7 +479,8 @@ def test_create_risk_assessment_invalid_classifications(
 # =============================================================================
 
 
-def test_get_asset_criticality(populated_inventory):
+# Get asset criticality.
+def test_get_asset_criticality(populated_inventory: AssetInventory) -> None:
     """
     Verify that ATLAS retrieves an asset's criticality from the inventory.
 
@@ -470,7 +490,8 @@ def test_get_asset_criticality(populated_inventory):
     assert get_asset_criticality(populated_inventory, "WEB-SERVER-01") == "critical"
 
 
-def test_get_asset_criticality_missing_hostname():
+# Get asset criticality missing hostname.
+def test_get_asset_criticality_missing_hostname() -> None:
     """
     Verify that ATLAS rejects criticality lookups for unknown assets.
 
@@ -478,7 +499,7 @@ def test_get_asset_criticality_missing_hostname():
     raises a KeyError instead of returning an invalid
     criticality classification.
     """
-    inventory = AssetInventory()
+    inventory: AssetInventory = AssetInventory()
 
     with pytest.raises(KeyError):
         get_asset_criticality(inventory, "UNKNOWN-SERVER")
@@ -489,14 +510,17 @@ def test_get_asset_criticality_missing_hostname():
 # =============================================================================
 
 
-def test_get_vulnerability_severity(sample_vulnerabilities):
+# Get vulnerability severity.
+def test_get_vulnerability_severity(
+    sample_vulnerabilities: dict[str, Vulnerability],
+) -> None:
     """
     Verify that ATLAS retrieves vulnerability severity by CVE identifier.
 
     Confirm that looking up a registered vulnerability
     returns its stored severity classification.
     """
-    actual_severity = get_vulnerability_severity(
+    actual_severity: str = get_vulnerability_severity(
         vulnerabilities=sample_vulnerabilities,
         cve_id="CVE-2025-12345",
     )
@@ -504,7 +528,8 @@ def test_get_vulnerability_severity(sample_vulnerabilities):
     assert actual_severity == "high"
 
 
-def test_get_vulnerability_severity_missing_cve():
+# Get vulnerability severity missing cve.
+def test_get_vulnerability_severity_missing_cve() -> None:
     """
     Verify that ATLAS rejects severity lookups for unknown vulnerabilities.
 
@@ -512,7 +537,7 @@ def test_get_vulnerability_severity_missing_cve():
     raises a KeyError instead of returning an invalid
     severity classification.
     """
-    vulnerabilities = {}
+    vulnerabilities: dict[str, Vulnerability] = {}
 
     with pytest.raises(KeyError):
         get_vulnerability_severity(
@@ -526,11 +551,12 @@ def test_get_vulnerability_severity_missing_cve():
 # =============================================================================
 
 
+# Assess registered vulnerability.
 def test_assess_registered_vulnerability(
-    populated_inventory,
-    sample_vulnerabilities,
-    populated_registry,
-):
+    populated_inventory: AssetInventory,
+    sample_vulnerabilities: dict[str, Vulnerability],
+    populated_registry: VulnerabilityRegistry,
+) -> None:
     """
     Verify that ATLAS generates risk assessments from stored data.
 
@@ -538,7 +564,7 @@ def test_assess_registered_vulnerability(
     are retrieved correctly and combined into a complete
     RiskAssessment with the expected score and classification.
     """
-    risk_assessment = assess_registered_vulnerability(
+    risk_assessment: RiskAssessment = assess_registered_vulnerability(
         inventory=populated_inventory,
         vulnerabilities=sample_vulnerabilities,
         registry=populated_registry,
@@ -552,10 +578,11 @@ def test_assess_registered_vulnerability(
     assert risk_assessment.risk_level == "critical"
 
 
+# Assess registered vulnerability unregistered association.
 def test_assess_registered_vulnerability_unregistered_association(
-    populated_inventory,
-    sample_vulnerabilities,
-):
+    populated_inventory: AssetInventory,
+    sample_vulnerabilities: dict[str, Vulnerability],
+) -> None:
     """
     Verify that ATLAS rejects unregistered asset-vulnerability pairs.
 
@@ -564,7 +591,7 @@ def test_assess_registered_vulnerability_unregistered_association(
     asset in the vulnerability registry.
     """
     # Keep the registry empty to exercise the unregistered-association path.
-    registry = VulnerabilityRegistry()
+    registry: VulnerabilityRegistry = VulnerabilityRegistry()
 
     with pytest.raises(ValueError):
         assess_registered_vulnerability(
@@ -576,10 +603,11 @@ def test_assess_registered_vulnerability_unregistered_association(
         )
 
 
+# Assess registered vulnerability missing asset.
 def test_assess_registered_vulnerability_missing_asset(
-    sample_vulnerabilities,
-    populated_registry,
-):
+    sample_vulnerabilities: dict[str, Vulnerability],
+    populated_registry: VulnerabilityRegistry,
+) -> None:
     """
     Verify that ATLAS rejects assessments for missing inventory assets.
 
@@ -588,7 +616,7 @@ def test_assess_registered_vulnerability_missing_asset(
     exist in the organizational asset inventory.
     """
     # Deliberately keep inventory empty to test the missing-asset path.
-    inventory = AssetInventory()
+    inventory: AssetInventory = AssetInventory()
 
     with pytest.raises(KeyError):
         assess_registered_vulnerability(
@@ -600,10 +628,11 @@ def test_assess_registered_vulnerability_missing_asset(
         )
 
 
+# Assess registered vulnerability missing cve.
 def test_assess_registered_vulnerability_missing_cve(
-    populated_inventory,
-    populated_registry,
-):
+    populated_inventory: AssetInventory,
+    populated_registry: VulnerabilityRegistry,
+) -> None:
     """
     Verify that ATLAS rejects assessments for missing vulnerability records.
 
@@ -612,7 +641,7 @@ def test_assess_registered_vulnerability_missing_cve(
     is absent from the vulnerability collection.
     """
     # Deliberately keep vulnerabilities empty to test the missing-CVE path.
-    vulnerabilities = {}
+    vulnerabilities: dict[str, Vulnerability] = {}
 
     with pytest.raises(KeyError):
         assess_registered_vulnerability(
@@ -629,7 +658,8 @@ def test_assess_registered_vulnerability_missing_cve(
 # =============================================================================
 
 
-def test_is_vulnerability_registered(populated_registry):
+# Is vulnerability registered.
+def test_is_vulnerability_registered(populated_registry: VulnerabilityRegistry) -> None:
     """
     Verify that ATLAS recognizes a registered asset-vulnerability association.
 
@@ -646,7 +676,10 @@ def test_is_vulnerability_registered(populated_registry):
     )
 
 
-def test_is_vulnerability_registered_wrong_asset(populated_registry):
+# Is vulnerability registered wrong asset.
+def test_is_vulnerability_registered_wrong_asset(
+    populated_registry: VulnerabilityRegistry,
+) -> None:
     """
     Verify that ATLAS rejects vulnerability associations for unrelated assets.
 
@@ -668,9 +701,12 @@ def test_is_vulnerability_registered_wrong_asset(populated_registry):
 # =============================================================================
 
 
+# Assess asset vulnerabilities multiple cves.
 def test_assess_asset_vulnerabilities_multiple_cves(
-    populated_inventory, sample_vulnerabilities, populated_registry
-):
+    populated_inventory: AssetInventory,
+    sample_vulnerabilities: dict[str, Vulnerability],
+    populated_registry: VulnerabilityRegistry,
+) -> None:
     """
     Verify that ATLAS assesses multiple vulnerabilities for one asset.
 
@@ -678,7 +714,7 @@ def test_assess_asset_vulnerabilities_multiple_cves(
     containing the correct hostname, CVE identifier, numerical
     risk score, and resulting risk classification.
     """
-    assessments = assess_asset_vulnerabilities(
+    assessments: list[RiskAssessment] = assess_asset_vulnerabilities(
         inventory=populated_inventory,
         vulnerabilities=sample_vulnerabilities,
         registry=populated_registry,
@@ -686,7 +722,9 @@ def test_assess_asset_vulnerabilities_multiple_cves(
     )
     assert len(assessments) == 3
 
-    assessments_by_cve = {assessment.cve_id: assessment for assessment in assessments}
+    assessments_by_cve: dict[str, RiskAssessment] = {
+        assessment.cve_id: assessment for assessment in assessments
+    }
 
     assert assessments_by_cve["CVE-2025-12345"].risk_score == 12
     assert assessments_by_cve["CVE-2025-12345"].risk_level == "critical"
@@ -707,18 +745,19 @@ def test_assess_asset_vulnerabilities_multiple_cves(
         assert isinstance(assessment, RiskAssessment)
 
 
+# Assess asset vulnerabilities no registered cves.
 def test_assess_asset_vulnerabilities_no_registered_cves(
-    populated_inventory,
-    sample_vulnerabilities,
-):
+    populated_inventory: AssetInventory,
+    sample_vulnerabilities: dict[str, Vulnerability],
+) -> None:
     """
     Verify that ATLAS handles assets without registered vulnerabilities.
 
     Confirm that an asset with no vulnerability associations
     produces an empty list of risk assessments.
     """
-    registry = VulnerabilityRegistry()
-    assessments = assess_asset_vulnerabilities(
+    registry: VulnerabilityRegistry = VulnerabilityRegistry()
+    assessments: list[RiskAssessment] = assess_asset_vulnerabilities(
         inventory=populated_inventory,
         vulnerabilities=sample_vulnerabilities,
         registry=registry,
@@ -733,7 +772,8 @@ def test_assess_asset_vulnerabilities_no_registered_cves(
 # =============================================================================
 
 
-def test_prioritize_risk_assessments():
+# Prioritize risk assessments.
+def test_prioritize_risk_assessments() -> None:
     """
     Verify that ATLAS prioritizes risk assessments by numerical risk score.
 
@@ -741,7 +781,7 @@ def test_prioritize_risk_assessments():
     risk score order without modifying the original list.
     """
     # Create three risk assessments in an unsorted order.
-    assessments = [
+    assessments: list[RiskAssessment] = [
         RiskAssessment(
             hostname="WEB-SERVER-01",
             cve_id="CVE-2025-12345",
@@ -763,13 +803,13 @@ def test_prioritize_risk_assessments():
     ]
 
     # Prioritize assessments by numerical risk score.
-    prioritized = prioritize_risk_assessments(assessments)
+    prioritized: list[RiskAssessment] = prioritize_risk_assessments(assessments)
 
     # Extract the scores from the prioritized assessments.
-    scores = [assessment.risk_score for assessment in prioritized]
+    scores: list[int] = [assessment.risk_score for assessment in prioritized]
 
     # Extract the scores from the original assessments.
-    original_scores = [assessment.risk_score for assessment in assessments]
+    original_scores: list[int] = [assessment.risk_score for assessment in assessments]
 
     # Verify that the highest-risk assessments appear first.
     assert scores == [12, 8, 4]
@@ -778,7 +818,8 @@ def test_prioritize_risk_assessments():
     assert original_scores == [4, 12, 8]
 
 
-def test_prioritize_risk_assessments_equal_scores():
+# Prioritize risk assessments equal scores.
+def test_prioritize_risk_assessments_equal_scores() -> None:
     """
     Verify that ATLAS preserves relative order for equal risk scores.
 
@@ -786,7 +827,7 @@ def test_prioritize_risk_assessments_equal_scores():
     retain their original order while higher-risk assessments
     are prioritized first.
     """
-    assessments = [
+    assessments: list[RiskAssessment] = [
         RiskAssessment(
             hostname="WEB-SERVER-01",
             cve_id="CVE-2025-12345",
@@ -806,9 +847,9 @@ def test_prioritize_risk_assessments_equal_scores():
             risk_level="high",
         ),
     ]
-    prioritized = prioritize_risk_assessments(assessments)
-    cve_ids = [assessment.cve_id for assessment in prioritized]
-    scores = [assessment.risk_score for assessment in prioritized]
+    prioritized: list[RiskAssessment] = prioritize_risk_assessments(assessments)
+    cve_ids: list[str] = [assessment.cve_id for assessment in prioritized]
+    scores: list[int] = [assessment.risk_score for assessment in prioritized]
 
     assert scores == [12, 8, 8]
     assert cve_ids == [
@@ -823,14 +864,15 @@ def test_prioritize_risk_assessments_equal_scores():
 # =============================================================================
 
 
-def test_summarize_risk_assessments():
+# Summarize risk assessments.
+def test_summarize_risk_assessments() -> None:
     """
     Verify that ATLAS correctly summarizes risk assessments by classification.
 
     Confirm that the summary reports the total number of assessments
     and accurately counts critical, high, medium, and low risk levels.
     """
-    assessments = [
+    assessments: list[RiskAssessment] = [
         RiskAssessment(
             hostname="WEB-SERVER-01",
             cve_id="CVE-2025-12345",
@@ -856,33 +898,34 @@ def test_summarize_risk_assessments():
             risk_level="high",
         ),
     ]
-    expected_summary = {
+    expected_summary: dict[str, int] = {
         "total_assessments": 4,
         "critical": 1,
         "high": 2,
         "medium": 1,
         "low": 0,
     }
-    summary = summarize_risk_assessments(assessments)
+    summary: dict[str, int] = summarize_risk_assessments(assessments)
 
     assert summary == expected_summary
 
 
-def test_summarize_risk_assessments_empty():
+# Summarize risk assessments empty.
+def test_summarize_risk_assessments_empty() -> None:
     """
     Verify that ATLAS handles an empty collection of risk assessments.
 
     Confirm that an empty list produces a summary containing
     zero total assessments and zero counts for every risk level.
     """
-    expected_summary = {
+    expected_summary: dict[str, int] = {
         "total_assessments": 0,
         "critical": 0,
         "high": 0,
         "medium": 0,
         "low": 0,
     }
-    summary = summarize_risk_assessments([])
+    summary: dict[str, int] = summarize_risk_assessments([])
 
     assert summary == expected_summary
 
@@ -892,11 +935,12 @@ def test_summarize_risk_assessments_empty():
 # =============================================================================
 
 
+# Generate asset risk report.
 def test_generate_asset_risk_report(
-    populated_inventory,
-    sample_vulnerabilities,
-    populated_registry,
-):
+    populated_inventory: AssetInventory,
+    sample_vulnerabilities: dict[str, Vulnerability],
+    populated_registry: VulnerabilityRegistry,
+) -> None:
     """
     Verify that ATLAS generates a complete asset risk report.
 
@@ -904,20 +948,22 @@ def test_generate_asset_risk_report(
     vulnerability summary, and risk assessments ordered
     from highest to lowest numerical risk score.
     """
-    report = generate_asset_risk_report(
+    report: AssetRiskReport = generate_asset_risk_report(
         inventory=populated_inventory,
         vulnerabilities=sample_vulnerabilities,
         registry=populated_registry,
         hostname="WEB-SERVER-01",
     )
-    expected_summary = {
+    expected_summary: dict[str, int] = {
         "total_assessments": 3,
         "critical": 1,
         "high": 1,
         "medium": 1,
         "low": 0,
     }
-    risk_scores = [assessment.risk_score for assessment in report.assessments]
+    risk_scores: list[int] = [
+        assessment.risk_score for assessment in report.assessments
+    ]
 
     assert isinstance(report, AssetRiskReport)
     assert report.hostname == "WEB-SERVER-01"
@@ -934,9 +980,9 @@ def test_generate_asset_risk_report_rejects_missing_asset() -> None:
     to generate a report for an unknown hostname, and confirm
     that a descriptive ValueError is raised.
     """
-    inventory = AssetInventory()
-    registry = VulnerabilityRegistry()
-    vulnerabilities = {}
+    inventory: AssetInventory = AssetInventory()
+    registry: VulnerabilityRegistry = VulnerabilityRegistry()
+    vulnerabilities: dict[str, Vulnerability] = {}
 
     with pytest.raises(ValueError, match="MISSING-01"):
         generate_asset_risk_report(
@@ -956,17 +1002,17 @@ def test_generate_asset_risk_report_without_vulnerabilities() -> None:
     vulnerabilities, generate its risk report, and confirm that
     the report contains no assessments and a zero-valued summary.
     """
-    inventory = AssetInventory()
+    inventory: AssetInventory = AssetInventory()
     # Create a domain asset and register it in the inventory.
-    asset = Asset(
+    asset: Asset = Asset(
         hostname="WEB-SERVER-01",
-        ip_address="192.168.1.10",
+        ip_address="192.168.1.10",  # type: ignore[arg-type]
         criticality="high",
     )
     inventory.add_asset(asset)
-    registry = VulnerabilityRegistry()
-    vulnerabilities = {}
-    report = generate_asset_risk_report(
+    registry: VulnerabilityRegistry = VulnerabilityRegistry()
+    vulnerabilities: dict[str, Vulnerability] = {}
+    report: AssetRiskReport = generate_asset_risk_report(
         inventory=inventory,
         vulnerabilities=vulnerabilities,
         registry=registry,
@@ -977,7 +1023,7 @@ def test_generate_asset_risk_report_without_vulnerabilities() -> None:
     assert report.hostname == "WEB-SERVER-01"
     assert report.assessments == []
 
-    expected_summary = {
+    expected_summary: dict[str, int] = {
         "total_assessments": 0,
         "critical": 0,
         "high": 0,
@@ -993,18 +1039,19 @@ def test_generate_asset_risk_report_without_vulnerabilities() -> None:
 # =============================================================================
 
 
+# Asset risk report serialization.
 def test_asset_risk_report_serialization(
-    populated_inventory,
-    sample_vulnerabilities,
-    populated_registry,
-):
+    populated_inventory: AssetInventory,
+    sample_vulnerabilities: dict[str, Vulnerability],
+    populated_registry: VulnerabilityRegistry,
+) -> None:
     """
     Verify that a complete asset risk report can be serialized.
 
     Confirm that Pydantic converts the report and its nested
     risk assessments into standard Python dictionaries.
     """
-    report = generate_asset_risk_report(
+    report: AssetRiskReport = generate_asset_risk_report(
         inventory=populated_inventory,
         vulnerabilities=sample_vulnerabilities,
         registry=populated_registry,
@@ -1024,11 +1071,12 @@ def test_asset_risk_report_serialization(
 # =============================================================================
 
 
+# Asset risk report json round trip.
 def test_asset_risk_report_json_round_trip(
-    populated_inventory,
-    sample_vulnerabilities,
-    populated_registry,
-):
+    populated_inventory: AssetInventory,
+    sample_vulnerabilities: dict[str, Vulnerability],
+    populated_registry: VulnerabilityRegistry,
+) -> None:
     """
     Verify that an asset risk report survives JSON serialization.
 
@@ -1036,16 +1084,16 @@ def test_asset_risk_report_json_round_trip(
     Pydantic validation, and confirm that its original data
     and nested RiskAssessment objects are preserved.
     """
-    report = generate_asset_risk_report(
+    report: AssetRiskReport = generate_asset_risk_report(
         inventory=populated_inventory,
         vulnerabilities=sample_vulnerabilities,
         registry=populated_registry,
         hostname="WEB-SERVER-01",
     )
-    report_json = report.model_dump_json(indent=2)
+    report_json: str = report.model_dump_json(indent=2)
     assert isinstance(report_json, str)
 
-    restored_report = AssetRiskReport.model_validate_json(report_json)
+    restored_report: AssetRiskReport = AssetRiskReport.model_validate_json(report_json)
 
     assert isinstance(restored_report, AssetRiskReport)
     assert restored_report.hostname == report.hostname
@@ -1059,12 +1107,13 @@ def test_asset_risk_report_json_round_trip(
 # =============================================================================
 
 
+# Save asset risk report.
 def test_save_asset_risk_report(
-    tmp_path,
-    populated_inventory,
-    sample_vulnerabilities,
-    populated_registry,
-):
+    tmp_path: Path,
+    populated_inventory: AssetInventory,
+    sample_vulnerabilities: dict[str, Vulnerability],
+    populated_registry: VulnerabilityRegistry,
+) -> None:
     """
     Verify that ATLAS saves a complete asset risk report to disk.
 
@@ -1072,21 +1121,21 @@ def test_save_asset_risk_report(
     and confirm that the file exists and contains the expected
     serialized report information.
     """
-    report = generate_asset_risk_report(
+    report: AssetRiskReport = generate_asset_risk_report(
         inventory=populated_inventory,
         vulnerabilities=sample_vulnerabilities,
         registry=populated_registry,
         hostname="WEB-SERVER-01",
     )
-    file_path = tmp_path / "asset_risk_report.json"
+    file_path: Path = tmp_path / "asset_risk_report.json"
     save_asset_risk_report(
         report=report,
         file_path=file_path,
     )
     assert file_path.exists()
 
-    report_json = file_path.read_text(encoding="utf-8")
-    restored_report = AssetRiskReport.model_validate_json(report_json)
+    report_json: str = file_path.read_text(encoding="utf-8")
+    restored_report: AssetRiskReport = AssetRiskReport.model_validate_json(report_json)
     assert restored_report == report
 
 
@@ -1095,12 +1144,13 @@ def test_save_asset_risk_report(
 # =============================================================================
 
 
+# Save and load asset risk report.
 def test_save_and_load_asset_risk_report(
-    tmp_path,
-    populated_inventory,
-    sample_vulnerabilities,
-    populated_registry,
-):
+    tmp_path: Path,
+    populated_inventory: AssetInventory,
+    sample_vulnerabilities: dict[str, Vulnerability],
+    populated_registry: VulnerabilityRegistry,
+) -> None:
     """
     Verify that ATLAS can save and reload an asset risk report.
 
@@ -1108,18 +1158,18 @@ def test_save_and_load_asset_risk_report(
     JSON file, reload it through the ATLAS persistence function,
     and confirm that the restored report matches the original.
     """
-    report = generate_asset_risk_report(
+    report: AssetRiskReport = generate_asset_risk_report(
         inventory=populated_inventory,
         vulnerabilities=sample_vulnerabilities,
         registry=populated_registry,
         hostname="WEB-SERVER-01",
     )
-    file_path = tmp_path / "asset_risk_report.json"
+    file_path: Path = tmp_path / "asset_risk_report.json"
     save_asset_risk_report(
         report=report,
         file_path=file_path,
     )
-    restored_report = load_asset_risk_report(file_path)
+    restored_report: AssetRiskReport = load_asset_risk_report(file_path)
 
     assert isinstance(restored_report, AssetRiskReport)
     assert restored_report == report
@@ -1130,14 +1180,15 @@ def test_save_and_load_asset_risk_report(
 # =============================================================================
 
 
-def test_load_asset_risk_report_missing_file(tmp_path):
+# Load asset risk report missing file.
+def test_load_asset_risk_report_missing_file(tmp_path: Path) -> None:
     """
     Verify that loading a nonexistent risk report raises FileNotFoundError.
 
     Attempt to load a JSON report from a temporary path that
     does not contain a file and confirm the expected exception.
     """
-    file_path = tmp_path / "missing_report.json"
+    file_path: Path = tmp_path / "missing_report.json"
 
     with pytest.raises(FileNotFoundError):
         load_asset_risk_report(file_path)
@@ -1148,14 +1199,15 @@ def test_load_asset_risk_report_missing_file(tmp_path):
 # =============================================================================
 
 
-def test_load_asset_risk_report_corrupted_json(tmp_path):
+# Load asset risk report corrupted json.
+def test_load_asset_risk_report_corrupted_json(tmp_path: Path) -> None:
     """
     Verify that ATLAS rejects a risk report containing invalid JSON.
 
     Write malformed JSON into a temporary file and confirm that
     loading the report raises a Pydantic ValidationError.
     """
-    file_path = tmp_path / "corrupted_report.json"
+    file_path: Path = tmp_path / "corrupted_report.json"
     file_path.write_text(
         "{'hostname': 'WEB-SERVER-01', 'summary':",
         encoding="utf-8",
@@ -1170,18 +1222,19 @@ def test_load_asset_risk_report_corrupted_json(tmp_path):
 # =============================================================================
 
 
+# Generate inventory risk reports.
 def test_generate_inventory_risk_reports(
-    multi_asset_inventory,
-    sample_vulnerabilities,
-    populated_registry,
-):
+    multi_asset_inventory: AssetInventory,
+    sample_vulnerabilities: dict[str, Vulnerability],
+    populated_registry: VulnerabilityRegistry,
+) -> None:
     """
     Verify that ATLAS generates a risk report for every asset.
 
     Confirm that all registered assets receive reports, including
     assets without vulnerability associations.
     """
-    reports = generate_inventory_risk_reports(
+    reports: list[AssetRiskReport] = generate_inventory_risk_reports(
         inventory=multi_asset_inventory,
         vulnerabilities=sample_vulnerabilities,
         registry=populated_registry,
@@ -1189,19 +1242,21 @@ def test_generate_inventory_risk_reports(
     assert len(reports) == 3
     assert all(isinstance(report, AssetRiskReport) for report in reports)
 
-    hostnames = {report.hostname for report in reports}
-    expected_hostnames = {
+    hostnames: set[str] = {report.hostname for report in reports}
+    expected_hostnames: set[str] = {
         "WEB-SERVER-01",
         "DB-SERVER-01",
         "WORKSTATION-01",
     }
     assert hostnames == expected_hostnames
 
-    web_report = next(
+    web_report: AssetRiskReport = next(
         report for report in reports if report.hostname == "WEB-SERVER-01"
     )
-    db_report = next(report for report in reports if report.hostname == "DB-SERVER-01")
-    workstation_report = next(
+    db_report: AssetRiskReport = next(
+        report for report in reports if report.hostname == "DB-SERVER-01"
+    )
+    workstation_report: AssetRiskReport = next(
         report for report in reports if report.hostname == "WORKSTATION-01"
     )
     assert len(web_report.assessments) == 3
@@ -1214,16 +1269,17 @@ def test_generate_inventory_risk_reports(
 # =============================================================================
 
 
+# Summarize inventory risk.
 def test_summarize_inventory_risk(
-    multi_asset_inventory,
-    sample_vulnerabilities,
-    populated_registry,
-):
+    multi_asset_inventory: AssetInventory,
+    sample_vulnerabilities: dict[str, Vulnerability],
+    populated_registry: VulnerabilityRegistry,
+) -> None:
     """
     Verify that inventory-wide risk summaries correctly aggregate
     assessment counts across all registered assets.
     """
-    expected_summary = {
+    expected_summary: dict[str, int] = {
         "total_assets": 3,
         "total_assessments": 3,
         "critical": 1,
@@ -1231,12 +1287,12 @@ def test_summarize_inventory_risk(
         "medium": 1,
         "low": 0,
     }
-    reports = generate_inventory_risk_reports(
+    reports: list[AssetRiskReport] = generate_inventory_risk_reports(
         inventory=multi_asset_inventory,
         vulnerabilities=sample_vulnerabilities,
         registry=populated_registry,
     )
-    summary = summarize_inventory_risk(
+    summary: dict[str, int] = summarize_inventory_risk(
         reports=reports,
     )
 
@@ -1248,23 +1304,24 @@ def test_summarize_inventory_risk(
 # =============================================================================
 
 
+# Rank assets by risk.
 def test_rank_assets_by_risk(
-    multi_asset_inventory,
-    sample_vulnerabilities,
-    populated_registry,
-):
+    multi_asset_inventory: AssetInventory,
+    sample_vulnerabilities: dict[str, Vulnerability],
+    populated_registry: VulnerabilityRegistry,
+) -> None:
     """
     Verify that assets are ranked by their highest vulnerability
     risk score without modifying the original report list.
     """
-    reports = generate_inventory_risk_reports(
+    reports: list[AssetRiskReport] = generate_inventory_risk_reports(
         inventory=multi_asset_inventory,
         vulnerabilities=sample_vulnerabilities,
         registry=populated_registry,
     )
-    reports_copy = reports.copy()
-    ranked_reports = rank_assets_by_risk(reports)
-    remaining_hostnames = {report.hostname for report in ranked_reports[1:]}
+    reports_copy: list[AssetRiskReport] = reports.copy()
+    ranked_reports: list[AssetRiskReport] = rank_assets_by_risk(reports)
+    remaining_hostnames: set[str] = {report.hostname for report in ranked_reports[1:]}
 
     assert len(ranked_reports) == 3
     assert ranked_reports[0].hostname == "WEB-SERVER-01"
@@ -1283,26 +1340,29 @@ def test_rank_assets_by_risk(
 # =============================================================================
 
 
+# Calculate total asset risk.
 def test_calculate_total_asset_risk(
-    multi_asset_inventory,
-    sample_vulnerabilities,
-    populated_registry,
-):
+    multi_asset_inventory: AssetInventory,
+    sample_vulnerabilities: dict[str, Vulnerability],
+    populated_registry: VulnerabilityRegistry,
+) -> None:
     """
     Verify cumulative risk calculations for assets with
     and without registered vulnerabilities.
     """
-    reports = generate_inventory_risk_reports(
+    reports: list[AssetRiskReport] = generate_inventory_risk_reports(
         inventory=multi_asset_inventory,
         vulnerabilities=sample_vulnerabilities,
         registry=populated_registry,
     )
-    web_report = next(
+    web_report: AssetRiskReport = next(
         report for report in reports if report.hostname == "WEB-SERVER-01"
     )
-    db_report = next(report for report in reports if report.hostname == "DB-SERVER-01")
-    web_report_score = calculate_total_asset_risk(web_report)
-    db_report_score = calculate_total_asset_risk(db_report)
+    db_report: AssetRiskReport = next(
+        report for report in reports if report.hostname == "DB-SERVER-01"
+    )
+    web_report_score: int = calculate_total_asset_risk(web_report)
+    db_report_score: int = calculate_total_asset_risk(db_report)
 
     assert web_report_score == 24
     assert db_report_score == 0
@@ -1313,14 +1373,15 @@ def test_calculate_total_asset_risk(
 # =============================================================================
 
 
-def test_rank_assets_by_total_risk():
+# Rank assets by total risk.
+def test_rank_assets_by_total_risk() -> None:
     """
     Verify that assets are ranked by cumulative risk rather than
     their highest individual assessment score.
 
     Confirm that the original report list remains unchanged.
     """
-    server_a = AssetRiskReport(
+    server_a: AssetRiskReport = AssetRiskReport(
         hostname="SERVER-A",
         summary={
             "total_assessments": 2,
@@ -1345,7 +1406,7 @@ def test_rank_assets_by_total_risk():
         ],
     )
 
-    server_b = AssetRiskReport(
+    server_b: AssetRiskReport = AssetRiskReport(
         hostname="SERVER-B",
         summary={
             "total_assessments": 3,
@@ -1376,7 +1437,7 @@ def test_rank_assets_by_total_risk():
         ],
     )
 
-    server_c = AssetRiskReport(
+    server_c: AssetRiskReport = AssetRiskReport(
         hostname="SERVER-C",
         summary={
             "total_assessments": 0,
@@ -1388,11 +1449,11 @@ def test_rank_assets_by_total_risk():
         assessments=[],
     )
 
-    reports = [server_a, server_b, server_c]
-    reports_copy = reports.copy()
-    ranked_reports = rank_assets_by_total_risk(reports)
-    hostnames = [report.hostname for report in ranked_reports]
-    expected_hostnames = [
+    reports: list[AssetRiskReport] = [server_a, server_b, server_c]
+    reports_copy: list[AssetRiskReport] = reports.copy()
+    ranked_reports: list[AssetRiskReport] = rank_assets_by_total_risk(reports)
+    hostnames: list[str] = [report.hostname for report in ranked_reports]
+    expected_hostnames: list[str] = [
         "SERVER-B",
         "SERVER-A",
         "SERVER-C",

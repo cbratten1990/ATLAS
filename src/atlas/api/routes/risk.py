@@ -14,6 +14,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from atlas.api.dependencies import get_db_session
+from atlas.api.parameters import HostnamePath
 from atlas.api.risk_adapter import generate_asset_risk_report_from_record
 from atlas.database import AssetRecord
 from atlas.repositories import AssetRepository
@@ -100,7 +101,7 @@ def _generate_inventory_risk_reports(
     response_model=AssetRiskReport,
 )
 def get_asset_risk_report(
-    hostname: str,
+    hostname: HostnamePath,
     session: DatabaseSession,
 ) -> AssetRiskReport:
     """

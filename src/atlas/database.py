@@ -30,8 +30,12 @@ Attributes:
     engine: SQLAlchemy engine used to establish database connections.
 """
 
+from sqlite3 import Connection, Cursor
+
 from sqlalchemy import Column, ForeignKey, String, Table, create_engine, event
+from sqlalchemy.engine import Engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+from sqlalchemy.pool import ConnectionPoolEntry
 
 
 class Base(DeclarativeBase):
@@ -80,7 +84,7 @@ class AssetRecord(Base):
 
     Attributes:
         hostname (str): Unique asset identifier and primary key.
-        ip_address (str): IPv4 address assigned to the asset.
+        ip_address (str): IPv4 or IPv6 address assigned to the asset.
         criticality (str): Asset importance level (low, medium,
             high, or critical).
         vulnerabilities (list[VulnerabilityRecord]): Vulnerability
@@ -146,25 +150,39 @@ class VulnerabilityRecord(Base):
 # =============================================================================
 
 # SQLite database file used for persistent ATLAS storage.
-DATABASE_URL = "sqlite:///atlas.db"
+DATABASE_URL: str = "sqlite:///atlas.db"
 
 
 # Create the SQLAlchemy engine responsible for database connections.
-engine = create_engine(
+engine: Engine = create_engine(
     DATABASE_URL,
-    echo=True,
+    echo=False,
 )
 
 
 # Enable SQLite foreign-key enforcement for application database connections.
 @event.listens_for(engine, "connect")
-def enable_sqlite_foreign_keys(dbapi_connection, connection_record) -> None:
+def enable_sqlite_foreign_keys(
+    dbapi_connection: Connection,
+    connection_record: ConnectionPoolEntry,
+) -> None:
     """
     Enable foreign-key constraint enforcement for SQLite connections.
 
     Configure each new DBAPI connection to enforce relationships
     between assets, vulnerabilities, and their associations.
+
+    Args:
+        dbapi_connection: Newly established SQLite database connection.
+        connection_record: SQLAlchemy connection pool entry associated
+            with the database connection.
+
+    Returns:
+        None.
     """
-    cursor = dbapi_connection.cursor()
-    cursor.execute("PRAGMA foreign_keys=ON")
-    cursor.close()
+    cursor: Cursor = dbapi_connection.cursor()
+
+    try:
+        cursor.execute("PRAGMA foreign_keys=ON")
+    finally:
+        cursor.close()

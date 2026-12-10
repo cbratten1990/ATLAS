@@ -21,6 +21,7 @@ Test Coverage:
 
 import pytest
 from sqlalchemy import text
+from sqlalchemy.engine import Connection, Engine
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -36,23 +37,24 @@ from atlas.database import (
 # =============================================================================
 
 
-def test_insert_asset(db_session):
+# Verify insert asset.
+def test_insert_asset(db_session: Session) -> None:
     """
     Verify that an asset can be inserted into the test database.
     """
-    asset = AssetRecord(
+    asset: AssetRecord = AssetRecord(
         hostname="TEST-SERVER-01",
         ip_address="10.0.0.10",
         criticality="high",
     )
     db_session.add(asset)
     db_session.commit()
-    retreived_asset = db_session.get(AssetRecord, "TEST-SERVER-01")
+    retrieved_asset: AssetRecord | None = db_session.get(AssetRecord, "TEST-SERVER-01")
 
-    assert retreived_asset is not None
-    assert retreived_asset.hostname == "TEST-SERVER-01"
-    assert retreived_asset.ip_address == "10.0.0.10"
-    assert retreived_asset.criticality == "high"
+    assert retrieved_asset is not None
+    assert retrieved_asset.hostname == "TEST-SERVER-01"
+    assert retrieved_asset.ip_address == "10.0.0.10"
+    assert retrieved_asset.criticality == "high"
 
 
 # =============================================================================
@@ -60,19 +62,23 @@ def test_insert_asset(db_session):
 # =============================================================================
 
 
-def test_asset_persists_across_sessions(db_session):
+# Verify asset persists across sessions.
+def test_asset_persists_across_sessions(db_session: Session) -> None:
     """
     Verify that committed assets remain accessible in a new session.
     """
-    asset = AssetRecord(
+    asset: AssetRecord = AssetRecord(
         hostname="PERSISTENCE-SERVER-01", ip_address="10.0.0.20", criticality="medium"
     )
     db_session.add(asset)
     db_session.commit()
     test_engine = db_session.get_bind()
+    assert isinstance(test_engine, (Engine, Connection))
 
     with Session(test_engine) as new_session:
-        retrieved_asset = new_session.get(AssetRecord, "PERSISTENCE-SERVER-01")
+        retrieved_asset: AssetRecord | None = new_session.get(
+            AssetRecord, "PERSISTENCE-SERVER-01"
+        )
 
         assert retrieved_asset is not None
         assert retrieved_asset.hostname == "PERSISTENCE-SERVER-01"
@@ -80,11 +86,12 @@ def test_asset_persists_across_sessions(db_session):
         assert retrieved_asset.criticality == "medium"
 
 
-def test_get_nonexistent_asset(db_session):
+# Verify get nonexistent asset.
+def test_get_nonexistent_asset(db_session: Session) -> None:
     """
     Verify that retrieving an unknown asset returns None.
     """
-    unknown_asset = db_session.get(AssetRecord, "UNKNOWN-SERVER")
+    unknown_asset: AssetRecord | None = db_session.get(AssetRecord, "UNKNOWN-SERVER")
 
     assert unknown_asset is None
 
@@ -94,11 +101,12 @@ def test_get_nonexistent_asset(db_session):
 # =============================================================================
 
 
-def test_duplicate_hostname_raises_integrity_error(db_session):
+# Verify duplicate hostname raises integrity error.
+def test_duplicate_hostname_raises_integrity_error(db_session: Session) -> None:
     """
     Verify that duplicate asset hostnames violate the primary key constraint.
     """
-    asset_1 = AssetRecord(
+    asset_1: AssetRecord = AssetRecord(
         hostname="DUPLICATE-SERVER",
         ip_address="10.0.0.10",
         criticality="high",
@@ -106,12 +114,13 @@ def test_duplicate_hostname_raises_integrity_error(db_session):
     db_session.add(asset_1)
     db_session.commit()
 
-    asset_2 = AssetRecord(
+    asset_2: AssetRecord = AssetRecord(
         hostname="DUPLICATE-SERVER",
         ip_address="10.0.0.99",
         criticality="low",
     )
     test_engine = db_session.get_bind()
+    assert isinstance(test_engine, (Engine, Connection))
 
     with Session(test_engine) as duplicate_session:
         duplicate_session.add(asset_2)
@@ -122,11 +131,12 @@ def test_duplicate_hostname_raises_integrity_error(db_session):
         duplicate_session.rollback()
 
 
-def test_duplicate_insert_preserves_original_asset(db_session):
+# Verify duplicate insert preserves original asset.
+def test_duplicate_insert_preserves_original_asset(db_session: Session) -> None:
     """
     Verify that a rejected duplicate insert does not modify the original asset.
     """
-    asset_1 = AssetRecord(
+    asset_1: AssetRecord = AssetRecord(
         hostname="SECURE-SERVER-01",
         ip_address="10.0.0.50",
         criticality="critical",
@@ -134,12 +144,13 @@ def test_duplicate_insert_preserves_original_asset(db_session):
     db_session.add(asset_1)
     db_session.commit()
 
-    asset_2 = AssetRecord(
+    asset_2: AssetRecord = AssetRecord(
         hostname="SECURE-SERVER-01",
         ip_address="10.0.0.99",
         criticality="low",
     )
     test_engine = db_session.get_bind()
+    assert isinstance(test_engine, (Engine, Connection))
 
     with Session(test_engine) as duplicate_session:
         duplicate_session.add(asset_2)
@@ -149,7 +160,7 @@ def test_duplicate_insert_preserves_original_asset(db_session):
 
         duplicate_session.rollback()
 
-    original_asset = db_session.get(AssetRecord, "SECURE-SERVER-01")
+    original_asset: AssetRecord | None = db_session.get(AssetRecord, "SECURE-SERVER-01")
 
     assert original_asset is not None
     assert original_asset.ip_address == "10.0.0.50"
@@ -161,11 +172,12 @@ def test_duplicate_insert_preserves_original_asset(db_session):
 # =============================================================================
 
 
-def test_update_asset_criticality(db_session):
+# Verify update asset criticality.
+def test_update_asset_criticality(db_session: Session) -> None:
     """
     Verify that updating an asset's criticality persists in the database.
     """
-    asset = AssetRecord(
+    asset: AssetRecord = AssetRecord(
         hostname="UPDATE-SERVER-01",
         ip_address="10.0.0.75",
         criticality="low",
@@ -173,14 +185,20 @@ def test_update_asset_criticality(db_session):
     db_session.add(asset)
     db_session.commit()
 
-    retrieved_asset = db_session.get(AssetRecord, "UPDATE-SERVER-01")
+    retrieved_asset: AssetRecord | None = db_session.get(
+        AssetRecord, "UPDATE-SERVER-01"
+    )
+    assert retrieved_asset is not None
     retrieved_asset.criticality = "critical"
     db_session.commit()
 
     test_engine = db_session.get_bind()
+    assert isinstance(test_engine, (Engine, Connection))
 
     with Session(test_engine) as new_session:
-        updated_asset = new_session.get(AssetRecord, "UPDATE-SERVER-01")
+        updated_asset: AssetRecord | None = new_session.get(
+            AssetRecord, "UPDATE-SERVER-01"
+        )
 
         assert updated_asset is not None
         assert updated_asset.hostname == "UPDATE-SERVER-01"
@@ -193,11 +211,12 @@ def test_update_asset_criticality(db_session):
 # =============================================================================
 
 
-def test_delete_asset(db_session):
+# Verify delete asset.
+def test_delete_asset(db_session: Session) -> None:
     """
     Verify that deleting an asset removes it from the database.
     """
-    asset = AssetRecord(
+    asset: AssetRecord = AssetRecord(
         hostname="DELETE-SERVER-01",
         ip_address="10.0.0.90",
         criticality="medium",
@@ -205,7 +224,9 @@ def test_delete_asset(db_session):
     db_session.add(asset)
     db_session.commit()
 
-    retrieved_asset = db_session.get(AssetRecord, "DELETE-SERVER-01")
+    retrieved_asset: AssetRecord | None = db_session.get(
+        AssetRecord, "DELETE-SERVER-01"
+    )
 
     assert retrieved_asset is not None
 
@@ -213,11 +234,14 @@ def test_delete_asset(db_session):
     db_session.commit()
 
     test_engine = db_session.get_bind()
+    assert isinstance(test_engine, (Engine, Connection))
 
     with Session(test_engine) as new_session:
-        retrieved_asset = new_session.get(AssetRecord, "DELETE-SERVER-01")
+        deleted_asset: AssetRecord | None = new_session.get(
+            AssetRecord, "DELETE-SERVER-01"
+        )
 
-        assert retrieved_asset is None
+        assert deleted_asset is None
 
 
 # =============================================================================
@@ -225,11 +249,12 @@ def test_delete_asset(db_session):
 # =============================================================================
 
 
-def test_create_vulnerability_record(db_session):
+# Verify create vulnerability record.
+def test_create_vulnerability_record(db_session: Session) -> None:
     """
     Verify that a vulnerability record can be persisted in SQLite.
     """
-    vulnerability = VulnerabilityRecord(
+    vulnerability: VulnerabilityRecord = VulnerabilityRecord(
         cve_id="CVE-2025-12345",
         description="Remote code execution vulnerability",
         severity="critical",
@@ -237,7 +262,7 @@ def test_create_vulnerability_record(db_session):
     db_session.add(vulnerability)
     db_session.commit()
 
-    retrieved_vulnerability = db_session.get(
+    retrieved_vulnerability: VulnerabilityRecord | None = db_session.get(
         VulnerabilityRecord,
         "CVE-2025-12345",
     )
@@ -248,11 +273,12 @@ def test_create_vulnerability_record(db_session):
     assert retrieved_vulnerability.severity == "critical"
 
 
-def test_duplicate_cve_raises_integrity_error(db_session):
+# Verify duplicate cve raises integrity error.
+def test_duplicate_cve_raises_integrity_error(db_session: Session) -> None:
     """
     Verify that duplicate CVE identifiers violate the primary key constraint.
     """
-    vulnerability_1 = VulnerabilityRecord(
+    vulnerability_1: VulnerabilityRecord = VulnerabilityRecord(
         cve_id="CVE-2025-99999",
         description="Original vulnerability",
         severity="high",
@@ -260,12 +286,13 @@ def test_duplicate_cve_raises_integrity_error(db_session):
     db_session.add(vulnerability_1)
     db_session.commit()
 
-    vulnerability_2 = VulnerabilityRecord(
+    vulnerability_2: VulnerabilityRecord = VulnerabilityRecord(
         cve_id="CVE-2025-99999",
         description="Duplicate vulnerability",
         severity="critical",
     )
     test_engine = db_session.get_bind()
+    assert isinstance(test_engine, (Engine, Connection))
 
     with Session(test_engine) as new_session:
         new_session.add(vulnerability_2)
@@ -276,11 +303,12 @@ def test_duplicate_cve_raises_integrity_error(db_session):
         new_session.rollback()
 
 
-def test_duplicate_cve_preserves_original_vulnerability(db_session):
+# Verify duplicate cve preserves original vulnerability.
+def test_duplicate_cve_preserves_original_vulnerability(db_session: Session) -> None:
     """
     Verify that a rejected duplicate CVE does not modify the original record.
     """
-    vulnerability_1 = VulnerabilityRecord(
+    vulnerability_1: VulnerabilityRecord = VulnerabilityRecord(
         cve_id="CVE-2025-88888",
         description="Original security vulnerability",
         severity="medium",
@@ -288,12 +316,13 @@ def test_duplicate_cve_preserves_original_vulnerability(db_session):
     db_session.add(vulnerability_1)
     db_session.commit()
 
-    vulnerability_2 = VulnerabilityRecord(
+    vulnerability_2: VulnerabilityRecord = VulnerabilityRecord(
         cve_id="CVE-2025-88888",
         description="Tampered vulnerability description",
         severity="critical",
     )
     test_engine = db_session.get_bind()
+    assert isinstance(test_engine, (Engine, Connection))
 
     # Attempt to insert a duplicate vulnerability.
     with Session(test_engine) as duplicate_session:
@@ -306,7 +335,7 @@ def test_duplicate_cve_preserves_original_vulnerability(db_session):
 
     # Verify the original vulnerability remains unchanged.
     with Session(test_engine) as verification_session:
-        original_vulnerability = verification_session.get(
+        original_vulnerability: VulnerabilityRecord | None = verification_session.get(
             VulnerabilityRecord,
             "CVE-2025-88888",
         )
@@ -316,12 +345,13 @@ def test_duplicate_cve_preserves_original_vulnerability(db_session):
         assert original_vulnerability.severity == "medium"
 
 
-def test_vulnerability_persists_across_sessions(db_session):
+# Verify vulnerability persists across sessions.
+def test_vulnerability_persists_across_sessions(db_session: Session) -> None:
     """
     Verify that a committed vulnerability remains accessible
     through an independent database session.
     """
-    vulnerability = VulnerabilityRecord(
+    vulnerability: VulnerabilityRecord = VulnerabilityRecord(
         cve_id="CVE-2025-77777",
         description="Privilege escalation vulnerability",
         severity="high",
@@ -329,9 +359,12 @@ def test_vulnerability_persists_across_sessions(db_session):
     db_session.add(vulnerability)
     db_session.commit()
     test_engine = db_session.get_bind()
+    assert isinstance(test_engine, (Engine, Connection))
 
     with Session(test_engine) as new_session:
-        retrieved_vulnerability = new_session.get(VulnerabilityRecord, "CVE-2025-77777")
+        retrieved_vulnerability: VulnerabilityRecord | None = new_session.get(
+            VulnerabilityRecord, "CVE-2025-77777"
+        )
 
         assert retrieved_vulnerability is not None
         assert retrieved_vulnerability.cve_id == "CVE-2025-77777"
@@ -341,21 +374,25 @@ def test_vulnerability_persists_across_sessions(db_session):
         assert retrieved_vulnerability.severity == "high"
 
 
-def test_get_nonexistent_vulnerability(db_session):
+# Verify get nonexistent vulnerability.
+def test_get_nonexistent_vulnerability(db_session: Session) -> None:
     """
     Verify that retrieving an unknown CVE identifier returns None.
     """
-    unknown_vulnerability = db_session.get(VulnerabilityRecord, "CVE-2025-00000")
+    unknown_vulnerability: VulnerabilityRecord | None = db_session.get(
+        VulnerabilityRecord, "CVE-2025-00000"
+    )
 
     assert unknown_vulnerability is None
 
 
-def test_update_vulnerability_severity(db_session):
+# Verify update vulnerability severity.
+def test_update_vulnerability_severity(db_session: Session) -> None:
     """
     Verify that updating a vulnerability's severity persists
     across independent database sessions.
     """
-    vulnerability = VulnerabilityRecord(
+    vulnerability: VulnerabilityRecord = VulnerabilityRecord(
         cve_id="CVE-2025-66666",
         description="Authentication bypass vulnerability",
         severity="medium",
@@ -363,16 +400,19 @@ def test_update_vulnerability_severity(db_session):
     db_session.add(vulnerability)
     db_session.commit()
 
-    retrieved_vulnerability = db_session.get(VulnerabilityRecord, "CVE-2025-66666")
+    retrieved_vulnerability: VulnerabilityRecord | None = db_session.get(
+        VulnerabilityRecord, "CVE-2025-66666"
+    )
     assert retrieved_vulnerability is not None
 
     retrieved_vulnerability.severity = "critical"
     db_session.commit()
     test_engine = db_session.get_bind()
+    assert isinstance(test_engine, (Engine, Connection))
 
     with Session(test_engine) as verification_session:
-        retrieved_vulnerability_2 = verification_session.get(
-            VulnerabilityRecord, "CVE-2025-66666"
+        retrieved_vulnerability_2: VulnerabilityRecord | None = (
+            verification_session.get(VulnerabilityRecord, "CVE-2025-66666")
         )
 
         assert retrieved_vulnerability_2 is not None
@@ -384,12 +424,13 @@ def test_update_vulnerability_severity(db_session):
         assert retrieved_vulnerability_2.severity == "critical"
 
 
-def test_delete_vulnerability(db_session):
+# Verify delete vulnerability.
+def test_delete_vulnerability(db_session: Session) -> None:
     """
     Verify that deleting a vulnerability removes it
     from persistent database storage.
     """
-    vulnerability = VulnerabilityRecord(
+    vulnerability: VulnerabilityRecord = VulnerabilityRecord(
         cve_id="CVE-2025-55555",
         description="Information disclosure vulnerability",
         severity="low",
@@ -397,16 +438,19 @@ def test_delete_vulnerability(db_session):
     db_session.add(vulnerability)
     db_session.commit()
 
-    retrieved_vulnerability = db_session.get(VulnerabilityRecord, "CVE-2025-55555")
+    retrieved_vulnerability: VulnerabilityRecord | None = db_session.get(
+        VulnerabilityRecord, "CVE-2025-55555"
+    )
     assert retrieved_vulnerability is not None
 
     db_session.delete(retrieved_vulnerability)
     db_session.commit()
     test_engine = db_session.get_bind()
+    assert isinstance(test_engine, (Engine, Connection))
 
     with Session(test_engine) as verification_session:
-        retrieved_vulnerability_2 = verification_session.get(
-            VulnerabilityRecord, "CVE-2025-55555"
+        retrieved_vulnerability_2: VulnerabilityRecord | None = (
+            verification_session.get(VulnerabilityRecord, "CVE-2025-55555")
         )
         assert retrieved_vulnerability_2 is None
 
@@ -417,7 +461,7 @@ def test_delete_vulnerability(db_session):
 
 
 # Verify whether SQLite enforces foreign-key constraints in test sessions.
-def test_sqlite_foreign_keys_are_enabled(db_session):
+def test_sqlite_foreign_keys_are_enabled(db_session: Session) -> None:
     """
     Verify that SQLite foreign-key enforcement is enabled.
 
@@ -449,7 +493,7 @@ def test_sqlite_rejects_association_with_missing_asset(
     Attempt to insert an association referencing a nonexistent asset
     and confirm that the database raises an IntegrityError.
     """
-    vulnerability = VulnerabilityRecord(
+    vulnerability: VulnerabilityRecord = VulnerabilityRecord(
         cve_id="CVE-2026-12345",
         description="Test vulnerability",
         severity="HIGH",
@@ -477,7 +521,7 @@ def test_sqlite_rejects_association_with_missing_vulnerability(
     Attempt to insert an association referencing a nonexistent
     vulnerability and confirm that SQLite raises an IntegrityError.
     """
-    asset = AssetRecord(
+    asset: AssetRecord = AssetRecord(
         hostname="WEB-01",
         ip_address="192.168.1.10",
         criticality="HIGH",

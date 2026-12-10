@@ -1,4 +1,17 @@
-def test_atlas_import():
+"""
+Smoke tests for the ATLAS cybersecurity application.
+
+Verify that the ATLAS package is installed and importable within
+the configured Python environment.
+"""
+
+# =============================================================================
+# PACKAGE IMPORT TESTS
+# =============================================================================
+
+
+# Verify that the ATLAS package can be imported successfully.
+def test_atlas_import() -> None:
     """
     Verify that the ATLAS package can be imported successfully.
 

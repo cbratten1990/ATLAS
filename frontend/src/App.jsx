@@ -1,3 +1,5 @@
+import DataStatus from "./components/DataStatus.jsx";
+import { buildApiUrl } from "./config/api.js";
 import AssetForm from "./components/AssetForm.jsx";
 import AssetTable from "./components/AssetTable.jsx";
 import AssetVulnerabilityManager from "./components/AssetVulnerabilityManager.jsx";
@@ -8,7 +10,7 @@ import VulnerabilityTable from "./components/VulnerabilityTable";
 import RiskRankings from "./components/RiskRankings.jsx";
 import VulnerabilityForm from "./components/VulnerabilityForm.jsx";
 import "./App.css";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 // Render the main ATLAS application layout.
 function App() {
@@ -21,6 +23,24 @@ function App() {
 
   // Store prioritized cybersecurity risk reports for registered assets.
   const [riskRankings, setRiskRankings] = useState([]);
+
+  // Track independent data retrieval states.
+  const [isAssetsLoading, setIsAssetsLoading] = useState(true);
+  const [assetsError, setAssetsError] = useState("");
+  const [isVulnerabilitiesLoading, setIsVulnerabilitiesLoading] =
+    useState(true);
+  const [vulnerabilitiesError, setVulnerabilitiesError] = useState("");
+  const [isRiskLoading, setIsRiskLoading] = useState(true);
+  const [riskError, setRiskError] = useState("");
+
+  const assetsReady = !isAssetsLoading && !assetsError;
+  const vulnerabilitiesReady =
+    !isVulnerabilitiesLoading && !vulnerabilitiesError;
+  const riskReady = !isRiskLoading && !riskError;
+
+  // Track the most recent risk reporting synchronization request.
+  /** @type {{current: number}} */
+  const riskRequestId = useRef(0);
 
   // Track which application page is currently selected.
   const [activePage, setActivePage] = useState("Dashboard");
@@ -38,111 +58,189 @@ function App() {
       asset.criticality.toUpperCase() === "CRITICAL",
   );
 
-  // Load vulnerability inventory data when the dashboard mounts.
+  // Load the vulnerability inventory and cancel pending work on cleanup.
   useEffect(() => {
+    const controller = new AbortController();
+
+    /** @returns {Promise<void>} */
     async function fetchVulnerabilities() {
       try {
-        const response = await fetch("http://127.0.0.1:8000/vulnerabilities");
-
+        const response = await fetch(buildApiUrl("/vulnerabilities"), {
+          signal: controller.signal,
+        });
         if (!response.ok) {
-          throw new Error("Failed to fetch vulnerabilities");
+          throw new Error("Failed to retrieve vulnerability inventory.");
         }
-
         const data = await response.json();
-        setVulnerabilities(data);
+        if (!controller.signal.aborted) {
+          setVulnerabilities(data);
+          setVulnerabilitiesError("");
+        }
       } catch (error) {
-        console.error("Error loading vulnerabilities:", error);
+        if (!controller.signal.aborted) {
+          console.error("Error loading vulnerability inventory:", error);
+          setVulnerabilitiesError(
+            "Unable to retrieve the vulnerability inventory. Verify that the ATLAS backend is running, then reload the page.",
+          );
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsVulnerabilitiesLoading(false);
+        }
       }
     }
 
-    fetchVulnerabilities();
+    void fetchVulnerabilities();
+    return () => controller.abort();
   }, []);
 
-  // Load asset inventory data when the dashboard mounts.
+  // Load the asset inventory and cancel pending work on cleanup.
   useEffect(() => {
+    const controller = new AbortController();
+
+    /** @returns {Promise<void>} */
     async function fetchAssets() {
       try {
-        const response = await fetch("http://127.0.0.1:8000/assets");
-
+        const response = await fetch(buildApiUrl("/assets"), {
+          signal: controller.signal,
+        });
         if (!response.ok) {
-          throw new Error("Failed to fetch assets");
+          throw new Error("Failed to retrieve asset inventory.");
         }
-
         const data = await response.json();
-        setAssets(data);
+        if (!controller.signal.aborted) {
+          setAssets(data);
+          setAssetsError("");
+        }
       } catch (error) {
-        console.error("Error loading assets:", error);
+        if (!controller.signal.aborted) {
+          console.error("Error loading asset inventory:", error);
+          setAssetsError(
+            "Unable to retrieve the asset inventory. Verify that the ATLAS backend is running, then reload the page.",
+          );
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsAssetsLoading(false);
+        }
       }
     }
 
-    fetchAssets();
+    void fetchAssets();
+    return () => controller.abort();
   }, []);
 
-  // Load inventory-wide cybersecurity risk statistics when the application mounts.
+  /* ========================================
+   RISK REPORT SYNCHRONIZATION
+   ======================================== */
+
+  /**
+   * Retrieve and synchronize current cybersecurity risk reporting data.
+   *
+   * Request inventory-wide risk statistics and prioritized asset risk
+   * reports concurrently. Prevent outdated requests from overwriting
+   * newer application state.
+   *
+   * @returns {Promise<void>}
+   * @throws {Error} If the latest synchronization request fails.
+   */
+  const refreshRiskReports = useCallback(async () => {
+    // Assign a unique identifier to this synchronization request.
+    /** @type {number} */
+    const requestId = ++riskRequestId.current;
+    setIsRiskLoading(true);
+    setRiskError("");
+
+    try {
+      // Retrieve both risk reporting resources concurrently.
+      const [summaryResponse, rankingsResponse] = await Promise.all([
+        fetch(buildApiUrl("/risk/summary")),
+        fetch(buildApiUrl("/risk/rankings")),
+      ]);
+
+      // Verify that both requests completed successfully.
+      if (!summaryResponse.ok || !rankingsResponse.ok) {
+        throw new Error("Failed to refresh risk reporting data.");
+      }
+
+      // Deserialize the returned risk reporting resources.
+      const [updatedSummary, updatedRankings] = await Promise.all([
+        summaryResponse.json(),
+        rankingsResponse.json(),
+      ]);
+
+      // Ignore results superseded by a more recent request.
+      if (requestId !== riskRequestId.current) {
+        return;
+      }
+
+      // Synchronize the application risk reporting state.
+      setRiskSummary(updatedSummary);
+      setRiskRankings(updatedRankings);
+    } catch (error) {
+      // Ignore failures belonging to superseded requests.
+      if (requestId !== riskRequestId.current) {
+        return;
+      }
+
+      // Prevent outdated risk reporting data from remaining visible.
+      setRiskSummary(null);
+      setRiskRankings([]);
+      setRiskError(
+        "Unable to retrieve risk reports. Verify that the ATLAS backend is running, then reload the page.",
+      );
+
+      // Record the synchronization failure.
+      console.error("Risk reporting synchronization failed:", error);
+
+      // Propagate the failure while preserving its original cause.
+      throw new Error("Risk reporting data could not be refreshed.", {
+        cause: error,
+      });
+    } finally {
+      if (requestId === riskRequestId.current) {
+        setIsRiskLoading(false);
+      }
+    }
+  }, []);
+
+  // Load risk reports on mount and invalidate pending results on cleanup.
   useEffect(() => {
+    // Track whether the initial loading effect remains active.
+    /** @type {boolean} */
+    let isActive = true;
+
     /**
-     * Retrieve aggregated cybersecurity risk statistics from the backend
-     * and update the application state.
+     * Initialize cybersecurity risk reporting asynchronously.
+     *
+     * Defer synchronization until after the effect's synchronous
+     * execution and prevent initialization following effect cleanup.
      *
      * @returns {Promise<void>}
      */
-    async function fetchRiskSummary() {
+    async function initializeRiskReports() {
+      await Promise.resolve();
+
+      if (!isActive) {
+        return;
+      }
+
       try {
-        // Request the inventory-wide risk statistics.
-        const response = await fetch("http://127.0.0.1:8000/risk/summary");
-
-        // Verify that the HTTP request was successful.
-        if (!response.ok) {
-          throw new Error("Failed to fetch risk statistics.");
-        }
-
-        // Deserialize the returned JSON response.
-        const data = await response.json();
-
-        // Update the risk summary state.
-        setRiskSummary(data);
-      } catch (error) {
-        // Log any errors encountered while retrieving risk statistics.
-        console.error("Error loading risk statistics:", error);
+        await refreshRiskReports();
+      } catch {
+        // The shared refresh function already records the failure.
       }
     }
 
-    // Execute the asynchronous risk summary request.
-    fetchRiskSummary();
-  }, []);
+    void initializeRiskReports();
 
-  // Load prioritized asset risk reports when the application mounts.
-  useEffect(() => {
-    /**
-     * Retrieve prioritized cybersecurity risk reports from the backend
-     * and update the asset risk rankings state.
-     *
-     * @returns {Promise<void>}
-     */
-    async function fetchRiskRankings() {
-      try {
-        // Request the prioritized asset risk reports.
-        const response = await fetch("http://127.0.0.1:8000/risk/rankings");
+    return () => {
+      isActive = false;
 
-        // Verify that the HTTP request was successful.
-        if (!response.ok) {
-          throw new Error("Error loading risk rankings.");
-        }
-
-        // Deserialize the returned JSON response.
-        const data = await response.json();
-
-        // Update the asset risk rankings state.
-        setRiskRankings(data);
-      } catch (error) {
-        // Log any errors encountered while retrieving asset risk rankings.
-        console.error("Error loading risk rankings:", error);
-      }
-    }
-
-    // Execute the asynchronous asset risk rankings request.
-    fetchRiskRankings();
-  }, []);
+      // Invalidate outstanding risk synchronization requests.
+      riskRequestId.current += 1;
+    };
+  }, [refreshRiskReports]);
 
   /**
    * Synchronize application data following successful asset registration.
@@ -165,26 +263,8 @@ function App() {
       createdAsset,
     ]);
 
-    // Retrieve updated risk reporting data concurrently.
-    const [summaryResponse, rankingsResponse] = await Promise.all([
-      fetch("http://127.0.0.1:8000/risk/summary"),
-      fetch("http://127.0.0.1:8000/risk/rankings"),
-    ]);
-
-    // Verify that both risk reporting requests were successful.
-    if (!summaryResponse.ok || !rankingsResponse.ok) {
-      throw new Error("Failed to refresh risk reporting data.");
-    }
-
-    // Deserialize the updated risk reporting data.
-    const [updatedSummary, updatedRankings] = await Promise.all([
-      summaryResponse.json(),
-      rankingsResponse.json(),
-    ]);
-
-    // Synchronize the application risk reporting state.
-    setRiskSummary(updatedSummary);
-    setRiskRankings(updatedRankings);
+    // Refresh risk reports; the form handles synchronization failures.
+    await refreshRiskReports();
   }
 
   /**
@@ -206,7 +286,7 @@ function App() {
 
     // Construct the asset criticality update endpoint.
     /** @type {string} */
-    const endpoint = `http://127.0.0.1:8000/assets/${encodedHostname}`;
+    const endpoint = buildApiUrl(`/assets/${encodedHostname}`);
 
     // Submit the requested criticality update to the backend.
     /** @type {Response} */
@@ -259,37 +339,11 @@ function App() {
       ),
     );
 
+    // Preserve the successful mutation if risk synchronization fails.
     try {
-      // Retrieve updated risk reporting data concurrently.
-      const [summaryResponse, rankingsResponse] = await Promise.all([
-        fetch("http://127.0.0.1:8000/risk/summary"),
-        fetch("http://127.0.0.1:8000/risk/rankings"),
-      ]);
-
-      // Verify that both risk reporting requests were successful.
-      if (!summaryResponse.ok || !rankingsResponse.ok) {
-        throw new Error("Failed to refresh risk reporting data.");
-      }
-
-      // Deserialize the updated risk reporting data.
-      const [updatedSummary, updatedRankings] = await Promise.all([
-        summaryResponse.json(),
-        rankingsResponse.json(),
-      ]);
-
-      // Synchronize the application risk reporting state.
-      setRiskSummary(updatedSummary);
-      setRiskRankings(updatedRankings);
-    } catch (error) {
-      // Preserve the successful asset update if risk refreshing fails.
-      console.error(
-        "Asset updated successfully, but risk reporting data could not be refreshed:",
-        error,
-      );
-
-      // Mark outdated risk reporting data as unavailable.
-      setRiskSummary(null);
-      setRiskRankings([]);
+      await refreshRiskReports();
+    } catch {
+      // The shared refresh function already clears stale data and logs the failure.
     }
   }
 
@@ -311,7 +365,7 @@ function App() {
 
     // Construct the asset deletion endpoint.
     /** @type {string} */
-    const endpoint = `http://127.0.0.1:8000/assets/${encodedHostname}`;
+    const endpoint = buildApiUrl(`/assets/${encodedHostname}`);
 
     // Submit the asset deletion request to the backend.
     /** @type {Response} */
@@ -345,37 +399,11 @@ function App() {
       previousAssets.filter((asset) => asset.hostname !== hostname),
     );
 
+    // Preserve the successful mutation if risk synchronization fails.
     try {
-      // Retrieve updated risk reporting data concurrently.
-      const [summaryResponse, rankingsResponse] = await Promise.all([
-        fetch("http://127.0.0.1:8000/risk/summary"),
-        fetch("http://127.0.0.1:8000/risk/rankings"),
-      ]);
-
-      // Verify that both risk reporting requests were successful.
-      if (!summaryResponse.ok || !rankingsResponse.ok) {
-        throw new Error("Failed to refresh risk reporting data.");
-      }
-
-      // Deserialize the updated risk reporting data.
-      const [updatedSummary, updatedRankings] = await Promise.all([
-        summaryResponse.json(),
-        rankingsResponse.json(),
-      ]);
-
-      // Synchronize the application risk reporting state.
-      setRiskSummary(updatedSummary);
-      setRiskRankings(updatedRankings);
-    } catch (error) {
-      // Preserve the successful deletion if risk refreshing fails.
-      console.error(
-        "Asset deleted successfully, but risk reporting data could not be refreshed:",
-        error,
-      );
-
-      // Mark outdated risk reporting data as unavailable.
-      setRiskSummary(null);
-      setRiskRankings([]);
+      await refreshRiskReports();
+    } catch {
+      // The shared refresh function already clears stale data and logs the failure.
     }
   }
 
@@ -425,7 +453,7 @@ function App() {
 
     // Construct the vulnerability severity update endpoint.
     /** @type {string} */
-    const endpoint = `http://127.0.0.1:8000/vulnerabilities/${encodedCveId}`;
+    const endpoint = buildApiUrl(`/vulnerabilities/${encodedCveId}`);
 
     // Submit the requested vulnerability severity update.
     /** @type {Response} */
@@ -478,41 +506,11 @@ function App() {
       ),
     );
 
-    /* ========================================
-     RISK REPORT SYNCHRONIZATION
-     ======================================== */
-
+    // Preserve the successful mutation if risk synchronization fails.
     try {
-      // Retrieve updated risk reporting data concurrently.
-      const [summaryResponse, rankingsResponse] = await Promise.all([
-        fetch("http://127.0.0.1:8000/risk/summary"),
-        fetch("http://127.0.0.1:8000/risk/rankings"),
-      ]);
-
-      // Verify that both risk reporting requests were successful.
-      if (!summaryResponse.ok || !rankingsResponse.ok) {
-        throw new Error("Failed to refresh risk reporting data.");
-      }
-
-      // Deserialize the updated risk reporting data.
-      const [updatedSummary, updatedRankings] = await Promise.all([
-        summaryResponse.json(),
-        rankingsResponse.json(),
-      ]);
-
-      // Synchronize the application risk reporting state.
-      setRiskSummary(updatedSummary);
-      setRiskRankings(updatedRankings);
-    } catch (error) {
-      // Preserve the successful severity update if risk refreshing fails.
-      console.error(
-        "Vulnerability updated successfully, but risk reporting data could not be refreshed:",
-        error,
-      );
-
-      // Mark outdated risk reporting data as unavailable.
-      setRiskSummary(null);
-      setRiskRankings([]);
+      await refreshRiskReports();
+    } catch {
+      // The shared refresh function already clears stale data and logs the failure.
     }
   }
 
@@ -535,7 +533,7 @@ function App() {
 
     // Construct the vulnerability deletion endpoint.
     /** @type {string} */
-    const endpoint = `http://127.0.0.1:8000/vulnerabilities/${encodedCveId}`;
+    const endpoint = buildApiUrl(`/vulnerabilities/${encodedCveId}`);
 
     // Submit the vulnerability deletion request.
     /** @type {Response} */
@@ -571,41 +569,11 @@ function App() {
       ),
     );
 
-    /* ========================================
-     RISK REPORT SYNCHRONIZATION
-     ======================================== */
-
+    // Preserve the successful mutation if risk synchronization fails.
     try {
-      // Retrieve updated risk reporting data concurrently.
-      const [summaryResponse, rankingsResponse] = await Promise.all([
-        fetch("http://127.0.0.1:8000/risk/summary"),
-        fetch("http://127.0.0.1:8000/risk/rankings"),
-      ]);
-
-      // Verify that both risk reporting requests were successful.
-      if (!summaryResponse.ok || !rankingsResponse.ok) {
-        throw new Error("Failed to refresh risk reporting data.");
-      }
-
-      // Deserialize the updated risk reporting data.
-      const [updatedSummary, updatedRankings] = await Promise.all([
-        summaryResponse.json(),
-        rankingsResponse.json(),
-      ]);
-
-      // Synchronize the application risk reporting state.
-      setRiskSummary(updatedSummary);
-      setRiskRankings(updatedRankings);
-    } catch (error) {
-      // Preserve the successful deletion if risk refreshing fails.
-      console.error(
-        "Vulnerability deleted successfully, but risk reporting data could not be refreshed:",
-        error,
-      );
-
-      // Mark outdated risk reporting data as unavailable.
-      setRiskSummary(null);
-      setRiskRankings([]);
+      await refreshRiskReports();
+    } catch {
+      // The shared refresh function already clears stale data and logs the failure.
     }
   }
 
@@ -625,40 +593,10 @@ function App() {
    */
   async function handleAssociationChanged() {
     try {
-      // Retrieve updated risk reporting data concurrently.
-      const [summaryResponse, rankingsResponse] = await Promise.all([
-        fetch("http://127.0.0.1:8000/risk/summary"),
-        fetch("http://127.0.0.1:8000/risk/rankings"),
-      ]);
-
-      // Verify that both risk reporting requests were successful.
-      if (!summaryResponse.ok || !rankingsResponse.ok) {
-        throw new Error("Failed to refresh risk reporting data.");
-      }
-
-      // Deserialize the updated risk reporting data.
-      const [updatedSummary, updatedRankings] = await Promise.all([
-        summaryResponse.json(),
-        rankingsResponse.json(),
-      ]);
-
-      // Synchronize the application risk reporting state.
-      setRiskSummary(updatedSummary);
-      setRiskRankings(updatedRankings);
+      await refreshRiskReports();
     } catch (error) {
-      // Mark outdated risk reporting data as unavailable.
-      setRiskSummary(null);
-      setRiskRankings([]);
-
-      // Record the unsuccessful risk synchronization operation.
-      console.error(
-        "Association changed successfully, but risk reporting data could not be refreshed:",
-        error,
-      );
-
-      // Propagate synchronization failure while preserving the original error.
       throw new Error(
-        "Association saved, but risk reporting data could not be refreshed.",
+        "Association changed, but risk reporting data could not be refreshed.",
         { cause: error },
       );
     }
@@ -670,6 +608,9 @@ function App() {
       <Sidebar activePage={activePage} setActivePage={setActivePage} />
 
       <main>
+        {activePage !== "Risk Reports" && riskError && (
+          <DataStatus isLoading={false} errorMessage={riskError} />
+        )}
         {/* Display dashboard content only when Dashboard is selected. */}
         {activePage === "Dashboard" && (
           <div className="dashboard-content">
@@ -678,27 +619,42 @@ function App() {
             <p>Security Operations Dashboard</p>
 
             <div className="metrics-grid">
-              <MetricCard title="Total Assets" value={assets.length} />
+              <MetricCard
+                title="Total Assets"
+                value={assetsReady ? assets.length : "—"}
+              />
 
               <MetricCard
                 title="Vulnerabilities"
-                value={vulnerabilities.length}
+                value={vulnerabilitiesReady ? vulnerabilities.length : "—"}
               />
 
               <MetricCard
                 title="Critical Findings"
-                value={criticalFindings.length}
+                value={vulnerabilitiesReady ? criticalFindings : "—"}
               />
 
               <MetricCard
                 title="High-Criticality Assets"
-                value={highCriticalityAssets.length}
+                value={assetsReady ? highCriticalityAssets.length : "—"}
               />
             </div>
 
-            <AssetTable assets={assets} />
+            <DataStatus
+              isLoading={isAssetsLoading}
+              errorMessage={assetsError}
+              loadingMessage="Loading asset inventory..."
+            />
+            {assetsReady && <AssetTable assets={assets} />}
 
-            <VulnerabilityTable vulnerabilities={vulnerabilities} />
+            <DataStatus
+              isLoading={isVulnerabilitiesLoading}
+              errorMessage={vulnerabilitiesError}
+              loadingMessage="Loading vulnerability inventory..."
+            />
+            {vulnerabilitiesReady && (
+              <VulnerabilityTable vulnerabilities={vulnerabilities} />
+            )}
           </div>
         )}
 
@@ -709,23 +665,40 @@ function App() {
 
             <p>Manage and review discovered assets.</p>
 
-            {/* Display the asset registration form. */}
-            <AssetForm onAssetCreated={handleAssetCreated} />
-
-            {/* Display the registered asset inventory. */}
-            <AssetTable
-              assets={assets}
-              enableManagement={true}
-              onCriticalityUpdate={handleAssetCriticalityUpdate}
-              onAssetDeleted={handleAssetDeleted}
+            <DataStatus
+              isLoading={isAssetsLoading}
+              errorMessage={assetsError}
+              loadingMessage="Loading asset inventory..."
             />
+            {assetsReady && (
+              <>
+                {/* Display the asset registration form. */}
+                <AssetForm onAssetCreated={handleAssetCreated} />
 
-            {/* Display the asset vulnerability association manager. */}
-            <AssetVulnerabilityManager
-              assets={assets}
-              vulnerabilities={vulnerabilities}
-              onAssociationChanged={handleAssociationChanged}
-            />
+                {/* Display the registered asset inventory. */}
+                <AssetTable
+                  assets={assets}
+                  enableManagement={true}
+                  onCriticalityUpdate={handleAssetCriticalityUpdate}
+                  onAssetDeleted={handleAssetDeleted}
+                />
+              </>
+            )}
+
+            {assetsReady && (
+              <DataStatus
+                isLoading={isVulnerabilitiesLoading}
+                errorMessage={vulnerabilitiesError}
+                loadingMessage="Loading vulnerability inventory..."
+              />
+            )}
+            {assetsReady && vulnerabilitiesReady && (
+              <AssetVulnerabilityManager
+                assets={assets}
+                vulnerabilities={vulnerabilities}
+                onAssociationChanged={handleAssociationChanged}
+              />
+            )}
           </div>
         )}
 
@@ -736,18 +709,27 @@ function App() {
 
             <p>Review and investigate discovered vulnerabilities.</p>
 
-            {/* Display the vulnerability registration form. */}
-            <VulnerabilityForm
-              onVulnerabilityCreated={handleVulnerabilityCreated}
+            <DataStatus
+              isLoading={isVulnerabilitiesLoading}
+              errorMessage={vulnerabilitiesError}
+              loadingMessage="Loading vulnerability inventory..."
             />
+            {vulnerabilitiesReady && (
+              <>
+                {/* Display the vulnerability registration form. */}
+                <VulnerabilityForm
+                  onVulnerabilityCreated={handleVulnerabilityCreated}
+                />
 
-            {/* Display the vulnerability inventory with management controls. */}
-            <VulnerabilityTable
-              vulnerabilities={vulnerabilities}
-              enableManagement={true}
-              onSeverityUpdate={handleVulnerabilitySeverityUpdate}
-              onVulnerabilityDeleted={handleVulnerabilityDeleted}
-            />
+                {/* Display the vulnerability inventory with management controls. */}
+                <VulnerabilityTable
+                  vulnerabilities={vulnerabilities}
+                  enableManagement={true}
+                  onSeverityUpdate={handleVulnerabilitySeverityUpdate}
+                  onVulnerabilityDeleted={handleVulnerabilityDeleted}
+                />
+              </>
+            )}
           </div>
         )}
 
@@ -757,11 +739,17 @@ function App() {
             <h1>Risk Reports</h1>
             <p>Analyze asset exposure and vulnerability risk.</p>
 
-            {/* Display the calculated cybersecurity risk statistics. */}
-            <RiskSummary summary={riskSummary} />
-
-            {/* Display prioritized asset risk reports. */}
-            <RiskRankings rankings={riskRankings} />
+            <DataStatus
+              isLoading={isRiskLoading}
+              errorMessage={riskError}
+              loadingMessage="Loading risk reports..."
+            />
+            {riskReady && (
+              <>
+                <RiskSummary summary={riskSummary} />
+                <RiskRankings rankings={riskRankings} />
+              </>
+            )}
           </div>
         )}
       </main>

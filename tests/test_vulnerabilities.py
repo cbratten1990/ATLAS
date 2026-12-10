@@ -4,10 +4,23 @@ Unit tests for the ATLAS vulnerability management components.
 Verify vulnerability model creation, field validation,
 severity classification, and serialization behavior
 to ensure reliable handling of security vulnerability data.
+
+Test coverage includes:
+    - Vulnerability creation and field validation.
+    - Supported severity classifications.
+    - CVE identifier validation.
+    - Description validation.
+    - Asset-vulnerability association creation.
+    - Vulnerability registry operations.
+    - Duplicate association prevention.
+    - Asset and vulnerability relationship lookups.
 """
+
+from typing import Literal
 
 import pytest
 from pydantic import ValidationError
+from pydantic_core import ErrorDetails
 
 from atlas.vulnerabilities import (
     AssetVulnerability,
@@ -20,16 +33,18 @@ from atlas.vulnerabilities import (
 # =========================================
 
 
+# Provide a vulnerability registry containing predefined associations.
 @pytest.fixture
-def populated_vulnerability_registry():
+def populated_vulnerability_registry() -> VulnerabilityRegistry:
     """
     Create a vulnerability registry containing sample associations.
 
     Register multiple vulnerabilities across organizational assets
     to support lookup, filtering, and relationship tests.
     """
-    registry = VulnerabilityRegistry()
-    associations = [
+    registry: VulnerabilityRegistry = VulnerabilityRegistry()
+
+    associations: list[tuple[str, str]] = [
         ("WEB-SERVER-01", "CVE-2025-12345"),
         ("WEB-SERVER-01", "CVE-2025-12349"),
         ("DB-SERVER-01", "CVE-2025-12350"),
@@ -48,14 +63,15 @@ def populated_vulnerability_registry():
 # =========================================
 
 
-def test_create_valid_vulnerability():
+# Verify that valid vulnerability data produces a valid model.
+def test_create_valid_vulnerability() -> None:
     """
     Verify that ATLAS creates a valid vulnerability record.
 
     Confirm that the Vulnerability model stores the
     supplied identifier, description, and severity.
     """
-    vulnerability = Vulnerability(
+    vulnerability: Vulnerability = Vulnerability(
         cve_id="CVE-2025-12345",
         description="Remote code execution vulnerability",
         severity="critical",
@@ -66,7 +82,8 @@ def test_create_valid_vulnerability():
     assert vulnerability.severity == "critical"
 
 
-def test_reject_invalid_vulnerability_severity():
+# Verify runtime rejection of unsupported vulnerability severities.
+def test_reject_invalid_vulnerability_severity() -> None:
     """
     Verify that ATLAS rejects unsupported vulnerability severity values.
 
@@ -77,22 +94,26 @@ def test_reject_invalid_vulnerability_severity():
         Vulnerability(
             cve_id="CVE-2025-12348",
             description="Remote code execution vulnerability",
-            severity="extreme",
+            # Intentionally violate the severity type for runtime validation.
+            severity="extreme",  # type: ignore[arg-type]
         )
 
 
+# Verify that every supported severity classification is accepted.
 @pytest.mark.parametrize(
     "severity",
     ["low", "medium", "high", "critical"],
 )
-def test_accept_valid_vulnerability_severities(severity):
+def test_accept_valid_vulnerability_severities(
+    severity: Literal["low", "medium", "high", "critical"],
+) -> None:
     """
     Verify that ATLAS accepts all supported vulnerability severities.
 
     Confirm that each permitted severity classification
     can be assigned to a valid Vulnerability instance.
     """
-    vulnerability = Vulnerability(
+    vulnerability: Vulnerability = Vulnerability(
         cve_id="CVE-2025-12349",
         description="SQL-injection vulnerability",
         severity=severity,
@@ -101,6 +122,7 @@ def test_accept_valid_vulnerability_severities(severity):
     assert vulnerability.severity == severity
 
 
+# Verify runtime rejection of malformed CVE identifiers.
 @pytest.mark.parametrize(
     "invalid_cve",
     [
@@ -110,7 +132,7 @@ def test_accept_valid_vulnerability_severities(severity):
         "CVE-2025-ABCD",
     ],
 )
-def test_reject_invalid_cve_identifiers(invalid_cve):
+def test_reject_invalid_cve_identifiers(invalid_cve: str) -> None:
     """
     Verify that ATLAS rejects incorrectly formatted CVE identifiers.
 
@@ -125,11 +147,14 @@ def test_reject_invalid_cve_identifiers(invalid_cve):
         )
 
 
+# Verify rejection of empty and whitespace-only descriptions.
 @pytest.mark.parametrize(
     "invalid_description",
     ["", " ", "     ", "\t", "\n"],
 )
-def test_reject_empty_vulnerability_descriptions(invalid_description):
+def test_reject_empty_vulnerability_descriptions(
+    invalid_description: str,
+) -> None:
     """
     Verify that ATLAS rejects empty or whitespace-only descriptions.
 
@@ -143,7 +168,8 @@ def test_reject_empty_vulnerability_descriptions(invalid_description):
             severity="medium",
         )
 
-    errors = exc_info.value.errors()
+    errors: list[ErrorDetails] = exc_info.value.errors()
+
     assert errors[0]["loc"] == ("description",)
 
 
@@ -152,14 +178,15 @@ def test_reject_empty_vulnerability_descriptions(invalid_description):
 # =========================================
 
 
-def test_create_asset_vulnerability_association():
+# Verify creation of a valid asset-vulnerability association.
+def test_create_asset_vulnerability_association() -> None:
     """
     Verify that ATLAS creates an asset-vulnerability association.
 
     Confirm that AssetVulnerability stores the hostname
     and CVE identifier linking an asset to a vulnerability.
     """
-    asset_vulnerability = AssetVulnerability(
+    asset_vulnerability: AssetVulnerability = AssetVulnerability(
         hostname="WEB-SERVER-01",
         cve_id="CVE-2025-12345",
     )
@@ -173,36 +200,42 @@ def test_create_asset_vulnerability_association():
 # =========================================
 
 
-def test_register_asset_vulnerability_association():
+# Verify that the registry stores valid asset-vulnerability associations.
+def test_register_asset_vulnerability_association() -> None:
     """
     Verify that ATLAS registers an asset-vulnerability relationship.
 
     Confirm that the vulnerability registry stores the
     hostname and CVE identifier in the expected tuple order.
     """
-    registry = VulnerabilityRegistry()
-    asset_vulnerability = AssetVulnerability(
+    registry: VulnerabilityRegistry = VulnerabilityRegistry()
+
+    asset_vulnerability: AssetVulnerability = AssetVulnerability(
         hostname="WEB-SERVER-01",
         cve_id="CVE-2025-12345",
     )
+
     registry.register_association(asset_vulnerability)
 
     assert ("WEB-SERVER-01", "CVE-2025-12345") in registry.associations
     assert len(registry.associations) == 1
 
 
-def test_register_duplicate_asset_vulnerability_association():
+# Verify that registering duplicate associations does not create duplicates.
+def test_register_duplicate_asset_vulnerability_association() -> None:
     """
     Verify that ATLAS does not store duplicate asset-vulnerability relationships.
 
     Confirm that registering the same hostname and CVE identifier
     multiple times results in only one stored association.
     """
-    registry = VulnerabilityRegistry()
-    asset_vulnerability = AssetVulnerability(
+    registry: VulnerabilityRegistry = VulnerabilityRegistry()
+
+    asset_vulnerability: AssetVulnerability = AssetVulnerability(
         hostname="WEB-SERVER-01",
         cve_id="CVE-2025-12345",
     )
+
     registry.register_association(asset_vulnerability)
     registry.register_association(asset_vulnerability)
 
@@ -210,7 +243,10 @@ def test_register_duplicate_asset_vulnerability_association():
     assert ("WEB-SERVER-01", "CVE-2025-12345") in registry.associations
 
 
-def test_get_vulnerabilities_for_asset(populated_vulnerability_registry):
+# Verify retrieval of vulnerabilities associated with a specific asset.
+def test_get_vulnerabilities_for_asset(
+    populated_vulnerability_registry: VulnerabilityRegistry,
+) -> None:
     """
     Verify that ATLAS retrieves vulnerabilities for a specific asset.
 
@@ -218,37 +254,45 @@ def test_get_vulnerabilities_for_asset(populated_vulnerability_registry):
     associated with the requested hostname, excluding
     vulnerabilities belonging to other assets.
     """
-    vulnerabilities = populated_vulnerability_registry.get_vulnerabilities_for_asset(
-        hostname="WEB-SERVER-01"
+    vulnerabilities: set[str] = (
+        populated_vulnerability_registry.get_vulnerabilities_for_asset(
+            hostname="WEB-SERVER-01"
+        )
     )
 
     assert vulnerabilities == {"CVE-2025-12345", "CVE-2025-12349"}
 
 
+# Verify that assets without associations return an empty vulnerability set.
 def test_get_vulnerabilities_for_asset_with_no_matches(
-    populated_vulnerability_registry,
-):
+    populated_vulnerability_registry: VulnerabilityRegistry,
+) -> None:
     """
     Verify that ATLAS handles assets with no vulnerability associations.
 
     Confirm that the registry returns an empty set when
     the requested hostname has no registered vulnerabilities.
     """
-    vulnerabilities = populated_vulnerability_registry.get_vulnerabilities_for_asset(
-        hostname="BACKUP-SERVER-01"
+    vulnerabilities: set[str] = (
+        populated_vulnerability_registry.get_vulnerabilities_for_asset(
+            hostname="BACKUP-SERVER-01"
+        )
     )
 
     assert vulnerabilities == set()
 
 
-def test_get_assets_for_vulnerability(populated_vulnerability_registry):
+# Verify retrieval of assets associated with a specific vulnerability.
+def test_get_assets_for_vulnerability(
+    populated_vulnerability_registry: VulnerabilityRegistry,
+) -> None:
     """
     Verify that ATLAS retrieves assets associated with a vulnerability.
 
     Confirm that the registry returns only hostnames
     associated with the requested CVE identifier.
     """
-    assets = populated_vulnerability_registry.get_assets_for_vulnerability(
+    assets: set[str] = populated_vulnerability_registry.get_assets_for_vulnerability(
         cve_id="CVE-2025-12345"
     )
 

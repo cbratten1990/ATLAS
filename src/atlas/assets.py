@@ -35,7 +35,7 @@ class AssetInventory:
     can be expanded with asset management operations.
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         """
         Initialize a new, empty ATLAS asset inventory.
 
