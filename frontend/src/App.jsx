@@ -45,12 +45,6 @@ function App() {
   // Track which application page is currently selected.
   const [activePage, setActivePage] = useState("Dashboard");
 
-  // Calculate the number of critical vulnerabilities.
-  /** @type {number} */
-  const criticalFindings = vulnerabilities.filter(
-    (vulnerability) => vulnerability.severity.toUpperCase() === "CRITICAL",
-  ).length;
-
   // Identify assets with high or critical importance.
   const highCriticalityAssets = assets.filter(
     (asset) =>
@@ -630,8 +624,8 @@ function App() {
               />
 
               <MetricCard
-                title="Critical Findings"
-                value={vulnerabilitiesReady ? criticalFindings : "—"}
+                title="Critical Risk Findings"
+                value={riskSummary?.critical ?? "—"}
               />
 
               <MetricCard
