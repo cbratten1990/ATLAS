@@ -1,9 +1,19 @@
 """
 Asset inventory components for the ATLAS cybersecurity platform.
 
-This module will define the structures used to represent and
-validate organizational assets, including their identifying
-information and business criticality.
+This module defines domain models and in-memory inventory
+management structures used to represent, validate, and manage
+organizational assets.
+
+Responsibilities:
+    - Represent organizational asset identifying information.
+    - Validate asset hostnames and IP addresses.
+    - Define supported asset criticality classifications.
+    - Provide in-memory asset inventory management operations.
+    - Support vulnerability assessment and risk prioritization.
+
+Persistent asset storage is managed separately through the
+ATLAS database and repository layers.
 """
 
 from typing import Annotated, Literal
@@ -15,8 +25,11 @@ class Asset(BaseModel):
     """
     Represent an organizational asset tracked by ATLAS.
 
-    Stores the asset's hostname, IP address, and business criticality
-    for future vulnerability assessment and risk prioritization.
+    Store and validate the asset's hostname, IPv4 or IPv6
+    address, and business criticality classification.
+
+    Asset information supports vulnerability assessment
+    and cybersecurity risk prioritization.
     """
 
     hostname: Annotated[
@@ -29,10 +42,14 @@ class Asset(BaseModel):
 
 class AssetInventory:
     """
-    Manage a collection of organizational assets in ATLAS.
+    Manage an in-memory collection of organizational assets.
 
-    Maintain an internal inventory of Asset instances that
-    can be expanded with asset management operations.
+    Maintain Asset instances indexed by their hostnames and
+    provide operations for managing and retrieving inventory
+    records.
+
+    Inventory records are stored in memory and are not
+    automatically persisted to the application database.
     """
 
     def __init__(self) -> None:

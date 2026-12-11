@@ -9,9 +9,10 @@ Responsibilities:
     - Manage database session lifecycle and cleanup.
     - Provide reusable dependencies for API route handlers.
 
-Future functionality:
-    - Authentication and authorization dependencies.
-    - User and permission validation.
+Security considerations:
+    - Database sessions are scoped to individual API requests.
+    - Authentication and authorization dependencies are outside
+      the scope of the current single-user application.
 """
 
 from collections.abc import Generator

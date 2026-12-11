@@ -5,18 +5,19 @@ This module defines HTTP routes for managing vulnerability records
 stored in the ATLAS database.
 
 Responsibilities:
-    - Provide HTTP endpoints for vulnerability management.
+    - Register new vulnerability records.
+    - Retrieve individual vulnerability records.
+    - List registered vulnerabilities with optional severity filtering.
+    - Update vulnerability severity classifications.
+    - Delete vulnerability records.
     - Validate incoming requests using Pydantic schemas.
-    - Convert database records into API responses.
-    - Handle missing and duplicate vulnerabilities.
+    - Validate CVE identifiers supplied through URL path parameters.
+    - Convert database records into structured API responses.
+    - Handle missing and duplicate vulnerability records.
     - Use dependency injection for database session management.
 
-Planned functionality:
-    - Create vulnerability records.
-    - Retrieve individual vulnerabilities.
-    - List registered vulnerabilities.
-    - Update vulnerability severity.
-    - Delete vulnerability records.
+CVE identifiers are validated for structural format but are not
+independently verified against external vulnerability databases.
 """
 
 from typing import Annotated, Literal

@@ -1,9 +1,21 @@
 """
 Vulnerability management components for the ATLAS platform.
 
-Define structures used to represent security vulnerabilities
-affecting organizational assets, including vulnerability
-identifiers, severity, and remediation-related information.
+This module defines domain models and in-memory relationship
+management structures used to represent security vulnerabilities
+and their associations with organizational assets.
+
+Responsibilities:
+    - Represent security vulnerability records.
+    - Validate vulnerability identifiers and descriptions.
+    - Define supported vulnerability severity classifications.
+    - Represent asset-vulnerability relationships.
+    - Provide in-memory association management and lookup operations.
+    - Support cybersecurity risk assessment.
+
+Persistent vulnerability records and asset-vulnerability
+relationships are managed separately through the ATLAS
+database and repository layers.
 """
 
 from typing import Annotated, Literal
@@ -49,11 +61,14 @@ class AssetVulnerability(BaseModel):
 
 class VulnerabilityRegistry:
     """
-    Manage asset-vulnerability associations within ATLAS.
+    Manage in-memory asset-vulnerability associations within ATLAS.
 
-    Maintain a collection of relationships between organizational
-    assets and identified security vulnerabilities, supporting
-    future registration, lookup, and risk analysis operations.
+    Maintain unique relationships between organizational assets
+    and identified security vulnerabilities, supporting association
+    registration, relationship lookup, and risk analysis.
+
+    Associations are stored in memory and are not automatically
+    persisted to the application database.
     """
 
     def __init__(self) -> None:

@@ -1,15 +1,19 @@
 """
-Responsibilities:
-    - Create and retrieve asset inventory records.
-    - List all registered assets.
-    - Convert repository results into HTTP responses.
-    - Handle duplicate and missing assets with appropriate status codes.
-    - Use dependency injection for database session management.
+Asset management endpoints for the ATLAS Security API.
 
-Future functionality:
-    - Update and delete asset records.
-    - Filter asset inventory records.
-    - Retrieve vulnerabilities associated with assets.
+This module defines HTTP routes for managing infrastructure assets
+and their associated vulnerability records in persistent storage.
+
+Responsibilities:
+    - Register, retrieve, update, and delete asset inventory records.
+    - List registered assets with optional criticality filtering.
+    - Retrieve vulnerabilities associated with individual assets.
+    - Create and remove asset-vulnerability associations.
+    - Validate incoming requests using Pydantic schemas.
+    - Validate shared URL path parameters.
+    - Convert repository results into structured HTTP responses.
+    - Handle missing records and duplicate associations.
+    - Use dependency injection for database session management.
 """
 
 from typing import Annotated, Literal
