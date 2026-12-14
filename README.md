@@ -298,7 +298,7 @@ Clone the repository using its GitHub clone URL and navigate to the
 project root.
 
 ```text
-git clone <repository-url>
+git clone https://github.com/cbratten1990/ATLAS.git
 cd ATLAS
 ```
 
