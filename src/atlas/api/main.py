@@ -31,6 +31,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from atlas import __version__
 from atlas.api.routes.assets import router as asset_router
 from atlas.api.routes.risk import router as risk_router
 from atlas.api.routes.vulnerabilities import router as vulnerability_router
@@ -81,7 +82,11 @@ app: FastAPI = FastAPI(
         "Cybersecurity asset inventory, vulnerability management, "
         "and security risk assessment API."
     ),
-    version="0.1.0",
+    version=__version__,
+    license_info={
+        "name": "MIT",
+        "identifier": "MIT",
+    },
     lifespan=lifespan,
 )
 
